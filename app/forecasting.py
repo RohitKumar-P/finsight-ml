@@ -243,42 +243,62 @@ def forecast_series(
 
     baseline_actual = []
     baseline_predicted = []
+    baseline_observations = []
+    baseline_mae = None
 
     if len(values) >= 4:
-        baseline_actual, baseline_predicted, _ = _walk_forward(
+        baseline_actual, baseline_predicted, baseline_observations = _walk_forward(
             _naive, years, values
         )
 
-    baseline_mae = (
-        _metrics(baseline_actual, baseline_predicted)["mae"]
-        if baseline_actual else None
-    )
+        if baseline_actual:
+            baseline_metrics = _metrics(baseline_actual, baseline_predicted)
+            baseline_errors = [
+                float(a - p)
+                for a, p in zip(baseline_actual, baseline_predicted)
+            ]
+
+            forecasts["Naive last-value"] = _naive(
+                years, values, future_years
+            )
+            validation_observations["Naive last-value"] = baseline_observations
+            validation_errors["Naive last-value"] = baseline_errors
+
+            scores.append({
+                "model": "Naive last-value",
+                **baseline_metrics,
+                "validation_points": len(baseline_actual),
+            })
+
+            baseline_mae = baseline_metrics["mae"]
 
     if scores:
-        best = min(scores, key=lambda row: row["mae"])
+        best = min(
+            scores,
+            key=lambda row: (
+                row["mae"],
+                row["model"] != "Naive last-value",
+            ),
+        )
         selected = best["model"]
         selected_mae = best["mae"]
 
-        if baseline_mae is not None:
-            if baseline_mae > 1e-12:
-                improvement = (
-                    (baseline_mae - selected_mae) / baseline_mae
-                ) * 100
-            else:
-                improvement = 0.0
-
-            reason = (
-                f"Selected by lowest chronological walk-forward MAE "
-                f"({selected_mae:.4g}); naive baseline MAE "
-                f"{baseline_mae:.4g}; relative improvement "
-                f"{improvement:.2f}%."
-            )
+        if baseline_mae is not None and baseline_mae > 1e-12:
+            improvement = (
+                (baseline_mae - selected_mae) / baseline_mae
+            ) * 100
+        elif baseline_mae is not None:
+            improvement = 0.0
         else:
             improvement = None
-            reason = (
-                f"Selected by lowest chronological walk-forward MAE "
-                f"({selected_mae:.4g})."
-            )
+
+        reason = (
+            f"Selected by chronological walk-forward MAE "
+            f"({selected_mae:.4g}); naive baseline MAE "
+            f"{baseline_mae:.4g}."
+            if baseline_mae is not None
+            else f"Selected by chronological walk-forward MAE ({selected_mae:.4g})."
+        )
     else:
         selected = (
             "Linear Trend"

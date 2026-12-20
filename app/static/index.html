@@ -1210,25 +1210,7 @@ function renderValidationDetails(v){
 }
 
 $('run').onclick=async()=>{try{$('status').className='status';$('status').textContent='Running forecasting models and valuation…';const history=readHistoryGrid();const pflows=$('projectFlows').value.trim();const payload={company_name:$('company').value,history,assumptions:{forecast_years:+$('years').value,tax_rate:+$('tax').value/100,wacc:+$('wacc').value/100,terminal_growth:+$('growth').value/100,debt:+$('debt').value,cash:+$('cash').value,initial_investment:+$('investment').value,project_cash_flows:pflows?pflows.split(',').map(x=>+x.trim()):null}};const res=await fetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const d=await res.json();if(!res.ok)throw new Error(d.detail||'Analysis failed');const cv=d.company_valuation,pv=d.project_valuation;window.renderFinSightInsights(d);
-const insightChart = Chart.getChart('profitabilityChart');
-const insightStatus = document.getElementById('screenStatus');
-if (insightStatus) {
-    insightStatus.textContent =
-        'Analysis rendered | Verdict: ' +
-        (document.getElementById('verdictLabel')?.textContent || 'MISSING') +
-        ' | Historical: ' +
-        (d.historical_profitability?.length ?? 0) +
-        ' | Forecast: ' +
-        (d.forecast?.length ?? 0) +
-        ' | Chart: ' +
-        (insightChart ? 'READY' : 'MISSING');
-}
-console.info('[FinSight diagnostic]', {
-    verdict: d.verdict,
-    historicalRows: d.historical_profitability?.length,
-    forecastRows: d.forecast?.length,
-    chartCreated: !!insightChart
-});$('ev').textContent=fmt(cv.enterprise_value);$('eq').textContent=fmt(cv.equity_value);$('npv').textContent=pv?fmt(pv.npv):'—';$('irr').textContent=pv&&pv.irr!=null?(pv.irr*100).toFixed(2)+'%':'—';$('overviewHint').textContent=`${d.company_name} · Terminal value ${fmt(cv.terminal_value)} · PV of explicit cash flows ${fmt(cv.pv_explicit_cash_flows)}`;
+$('ev').textContent=fmt(cv.enterprise_value);$('eq').textContent=fmt(cv.equity_value);$('npv').textContent=pv?fmt(pv.npv):'—';$('irr').textContent=pv&&pv.irr!=null?(pv.irr*100).toFixed(2)+'%':'—';$('overviewHint').textContent=`${d.company_name} · Terminal value ${fmt(cv.terminal_value)} · PV of explicit cash flows ${fmt(cv.pv_explicit_cash_flows)}`;
 $('forecastTable').querySelector('tbody').innerHTML=d.forecast.map(x=>`<tr><td>${x.year}</td><td>${fmt(x.revenue)}</td><td>${fmt(x.ebitda)}</td><td>${fmt(x.ebit)}</td><td>${fmt(x.capex)}</td><td>${fmt(x.change_in_nwc)}</td><td>${fmt(x.ufcf)}</td></tr>`).join('');drawCharts(d);
 const m=d.model_results;
 $('models').innerHTML=Object.entries(m).map(([key,v])=>`

@@ -103,7 +103,7 @@ Project appraisal includes NPV, IRR, profitability index and simple payback.
 Run the test suite using Python's built-in unittest:
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest tests.test_valuation tests.test_forecasting -v
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
 ## Important limitations
