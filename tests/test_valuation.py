@@ -1,4 +1,4 @@
-﻿import unittest
+import unittest
 
 from app.valuation import (
     dcf_valuation,
@@ -76,6 +76,58 @@ class ValuationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             monte_carlo_dcf([100, 110], 0.10, 0.03, simulations=0)
 
+
+    def test_monte_carlo_reports_rejected_simulations(self):
+        result = monte_carlo_dcf(
+            [100, 110, 120], 0.10, 0.03,
+            simulations=100, seed=42,
+        )
+        self.assertEqual(result["requested_simulations"], 100)
+        self.assertEqual(
+            result["simulations_used"] + result["simulations_rejected"],
+            100,
+        )
+        self.assertGreaterEqual(result["rejection_rate_pct"], 0)
+        self.assertEqual(result["simulation_status"], "Completed")
+
+    def test_sensitivity_values_decrease_as_wacc_increases(self):
+        result = sensitivity_grid([100, 110, 120], 0.10, 0.03)
+        for row in result["rows"]:
+            values = [v for v in row["values"] if v is not None]
+            self.assertTrue(
+                all(a > b for a, b in zip(values, values[1:]))
+            )
+
+    def test_sensitivity_values_increase_as_growth_increases(self):
+        result = sensitivity_grid([100, 110, 120], 0.10, 0.03)
+        for col in range(len(result["wacc_pct"])):
+            values = [
+                row["values"][col]
+                for row in result["rows"]
+                if row["values"][col] is not None
+            ]
+            self.assertTrue(
+                all(a < b for a, b in zip(values, values[1:]))
+            )
+
+
+    def test_monte_carlo_constructs_valid_rate_pairs(self):
+        result = monte_carlo_dcf(
+            [100, 110, 120],
+            0.031,
+            0.03,
+            simulations=100,
+            seed=42,
+        )
+        self.assertEqual(result["simulations_used"], 100)
+        self.assertEqual(result["simulations_rejected"], 0)
+        self.assertEqual(result["rejection_rate_pct"], 0)
+        self.assertEqual(result["simulation_status"], "Completed")
+        self.assertIn("positive lognormal spread", result["methodology"])
+        self.assertGreater(
+            result["assumptions"]["base_wacc_growth_spread_pct"],
+            0,
+        )
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -3,17 +3,18 @@ from __future__ import annotations
 import io
 import time
 from concurrent.futures import ThreadPoolExecutor
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 import pandas as pd
 from fastapi import FastAPI, File, HTTPException, UploadFile
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from .forecasting import forecast_series
 from .valuation import dcf_valuation, monte_carlo_dcf, project_metrics, sensitivity_grid
+from .reporting import build_excel_report, build_pdf_report
 
 app = FastAPI(title="FinSight ML", version="1.0.0", description="Financial forecasting, DCF and project appraisal")
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
@@ -25,7 +26,7 @@ class HistoricalRow(BaseModel):
     ebitda: float
     depreciation: float = Field(default=0, ge=0)
     capex: float = Field(default=0, ge=0)
-    nwc: float = Field(default=0, ge=0, description="Net working capital balance, not annual change")
+    nwc: float = Field(default=0, description="Net working capital balance; negative balances are permitted")
 
 
 class Assumptions(BaseModel):
@@ -37,6 +38,10 @@ class Assumptions(BaseModel):
     cash: float = Field(default=0, ge=0)
     initial_investment: float = Field(default=0, ge=0)
     project_cash_flows: list[float] | None = None
+    accounting_framework: Literal["IFRS", "US GAAP"] = "IFRS"
+    reporting_currency: str = Field(default="USD", pattern=r"^[A-Z]{3}$")
+    financial_units: Literal["units", "thousands", "millions", "billions"] = "millions"
+
 
 
 class AnalysisRequest(BaseModel):
@@ -92,7 +97,7 @@ def run_analysis(request: AnalysisRequest) -> dict[str, Any]:
         ebitda_margin = float(np.clip(series["ebitda_margin"]["forecast"][i], -1.0, 1.0))
         da_ratio = max(0.0, float(series["depreciation_ratio"]["forecast"][i]))
         capex_ratio = max(0.0, float(series["capex_ratio"]["forecast"][i]))
-        nwc_ratio = max(0.0, float(series["nwc_ratio"]["forecast"][i]))
+        nwc_ratio = float(series["nwc_ratio"]["forecast"][i])
         ebitda = rev * ebitda_margin
         da = rev * da_ratio
         ebit = ebitda - da
@@ -145,7 +150,7 @@ def run_analysis(request: AnalysisRequest) -> dict[str, Any]:
         sensitivity = sensitivity_future.result()
         monte_carlo = monte_carlo_future.result()
 
-    company_value["currency_unit"] = "same units as uploaded financials"
+    company_value["currency_unit"] = f"{a.reporting_currency} {a.financial_units}"
 
     project_flows = a.project_cash_flows if a.project_cash_flows is not None else ufcf
     project = None
@@ -195,6 +200,12 @@ def run_analysis(request: AnalysisRequest) -> dict[str, Any]:
     return {
         "company_name": request.company_name,
         "historical_period": [years[0], years[-1]],
+        "historical_financials": [row.model_dump() for row in rows],
+        "reporting_settings": {
+            "accounting_framework": a.accounting_framework,
+            "reporting_currency": a.reporting_currency,
+            "financial_units": a.financial_units,
+        },
         "historical_profitability": historical_profitability,
         "forecast": forecast,
         "model_results": series,
@@ -224,6 +235,44 @@ def health():
 def analyze(payload: AnalysisRequest):
     try:
         return run_analysis(payload)
+    except (ValueError, ArithmeticError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+
+
+def _report_filename(company_name: str, extension: str) -> str:
+    import re
+    slug = re.sub(r"[^A-Za-z0-9_-]+", "_", company_name).strip("_")
+    return f"{slug or 'company'}_valuation.{extension}"
+
+
+@app.post("/api/export/pdf")
+def export_pdf(payload: AnalysisRequest):
+    try:
+        result = run_analysis(payload)
+        content = build_pdf_report(result)
+        filename = _report_filename(payload.company_name, "pdf")
+        return Response(
+            content=content,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
+    except (ValueError, ArithmeticError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/export/excel")
+def export_excel(payload: AnalysisRequest):
+    try:
+        result = run_analysis(payload)
+        content = build_excel_report(result)
+        filename = _report_filename(payload.company_name, "xlsx")
+        return Response(
+            content=content,
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
     except (ValueError, ArithmeticError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 

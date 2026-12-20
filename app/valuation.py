@@ -1,4 +1,4 @@
-﻿"""DCF, project appraisal, sensitivity and Monte Carlo valuation utilities."""
+"""DCF, project appraisal, sensitivity and Monte Carlo valuation utilities."""
 from __future__ import annotations
 
 import math
@@ -171,11 +171,14 @@ def monte_carlo_dcf(
     seed: int = 42,
 ) -> dict:
     """
-    Illustrative uncertainty model.
+    Illustrative correlated Monte Carlo DCF.
 
-    Independently varies annual UFCF by 10%, WACC by 1 percentage point,
-    and terminal growth by 0.5 percentage points. These are assumptions,
-    not empirically calibrated probability distributions.
+    Shared business shocks affect every forecast year's FCFF and terminal
+    growth. Annual shocks add year-specific variation.
+
+    WACC is terminal growth plus a positive lognormal spread, ensuring
+    valid rate combinations by construction. Distributions are illustrative,
+    not empirically calibrated.
     """
     cash_flows = _validate_cash_flows(ufcf, "UFCF")
     wacc = _finite_number(wacc, "WACC")
@@ -192,31 +195,78 @@ def monte_carlo_dcf(
     if isinstance(seed, bool) or not isinstance(seed, int):
         raise ValueError("Seed must be an integer")
 
+    shared_sigma = 0.08
+    annual_sigma = 0.04
+    growth_sigma = 0.005
+    spread_log_sigma = 0.20
+    base_spread = wacc - growth
+
     rng = np.random.default_rng(seed)
     values = []
 
     for _ in range(simulations):
-        simulated_flows = [
-            cf * rng.normal(1.0, 0.10) for cf in cash_flows
-        ]
-        simulated_wacc = max(wacc + rng.normal(0, 0.01), -0.95)
-        simulated_growth = growth + rng.normal(0, 0.005)
+        business_shock = rng.normal()
+        spread_shock = rng.normal()
 
-        if simulated_wacc <= simulated_growth or simulated_growth <= -1:
-            continue
+        simulated_growth = max(
+            growth + growth_sigma * business_shock,
+            -0.95,
+        )
+        simulated_spread = base_spread * np.exp(
+            spread_log_sigma * spread_shock
+            - 0.5 * spread_log_sigma ** 2
+        )
+        simulated_wacc = simulated_growth + simulated_spread
+
+        shared_component = (
+            shared_sigma * business_shock
+            - 0.5 * shared_sigma ** 2
+        )
+        annual_shocks = rng.normal(size=len(cash_flows))
+
+        simulated_flows = [
+            cf * float(np.exp(
+                shared_component
+                + annual_sigma * annual_shocks[i]
+                - 0.5 * annual_sigma ** 2
+            ))
+            for i, cf in enumerate(cash_flows)
+        ]
 
         result = dcf_valuation(
-            simulated_flows, simulated_wacc, simulated_growth
+            simulated_flows,
+            simulated_wacc,
+            simulated_growth,
         )
         values.append(result["enterprise_value"])
 
-    if not values:
-        return {"simulations_used": 0}
-
     array = np.asarray(values, dtype=float)
 
+    if not np.all(np.isfinite(array)):
+        raise ValueError("Monte Carlo produced non-finite valuations")
+
     return {
+        "requested_simulations": simulations,
         "simulations_used": int(len(array)),
+        "simulations_rejected": 0,
+        "rejection_rate_pct": 0.0,
+        "simulation_status": "Completed",
+        "distribution_basis": "Correlated illustrative distributions",
+        "assumptions": {
+            "shared_cash_flow_volatility_pct": shared_sigma * 100,
+            "annual_cash_flow_volatility_pct": annual_sigma * 100,
+            "terminal_growth_volatility_pct": growth_sigma * 100,
+            "wacc_growth_spread_log_volatility": spread_log_sigma,
+            "base_wacc_growth_spread_pct": base_spread * 100,
+            "growth_floor_pct": -95.0,
+        },
+        "methodology": (
+            "Correlated illustrative simulation: shared business shocks "
+            "affect annual FCFF and terminal growth; annual shocks add "
+            "year-specific variation. WACC is terminal growth plus a "
+            "positive lognormal spread. Assumptions are not empirically "
+            "calibrated."
+        ),
         "p10_enterprise_value": float(np.percentile(array, 10)),
         "median_enterprise_value": float(np.percentile(array, 50)),
         "p90_enterprise_value": float(np.percentile(array, 90)),

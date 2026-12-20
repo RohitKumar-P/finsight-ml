@@ -1046,12 +1046,43 @@ body {
   </table>
 </div><div class="hint">Required: year, revenue, ebitda. Optional: depreciation, capex, nwc. Use consistent currency units.</div></div>
 <div class="field"><label>Or upload historical CSV / Excel</label><input type="file" id="file" accept=".csv,.xlsx,.xls"><div class="hint">Column names accepted: year, revenue/sales, ebitda, depreciation, capex, nwc.</div></div>
+<div class="two">
+<div class="field"><label>Accounting framework</label>
+<select id="accountingFramework">
+<option value="IFRS" selected>IFRS (default)</option>
+<option value="US GAAP">US GAAP</option>
+</select></div>
+<div class="field"><label>Reporting currency (ISO 4217)</label>
+<select id="reportingCurrency">
+<option value="USD" selected>USD ? US Dollar</option>
+<option value="EUR">EUR ? Euro</option>
+<option value="GBP">GBP ? Pound Sterling</option>
+<option value="CHF">CHF ? Swiss Franc</option>
+<option value="JPY">JPY ? Japanese Yen</option>
+<option value="CAD">CAD ? Canadian Dollar</option>
+<option value="AUD">AUD ? Australian Dollar</option>
+<option value="SGD">SGD ? Singapore Dollar</option>
+<option value="HKD">HKD ? Hong Kong Dollar</option>
+<option value="CNY">CNY ? Chinese Yuan</option>
+</select></div></div>
+<div class="field"><label>Financial statement units</label>
+<select id="financialUnits">
+<option value="units">Units</option>
+<option value="thousands">Thousands</option>
+<option value="millions" selected>Millions</option>
+<option value="billions">Billions</option>
+</select><div class="hint">Choose the units used by your uploaded financial data. Values are not automatically converted.</div></div>
 <div class="two"><div class="field"><label>Forecast years</label><input id="years" type="number" min="1" max="15" value="5"></div><div class="field"><label>Tax rate (%)</label><input id="tax" type="number" step="0.1" value="25"></div></div>
 <div class="two"><div class="field"><label>WACC (%)</label><input id="wacc" type="number" step="0.1" value="12"></div><div class="field"><label>Terminal growth (%)</label><input id="growth" type="number" step="0.1" value="3"></div></div>
 <div class="two"><div class="field"><label>Debt (same units)</label><input id="debt" type="number" value="0"></div><div class="field"><label>Cash (same units)</label><input id="cash" type="number" value="0"></div></div>
 <div class="field"><label>Initial project investment (same units, optional)</label><input id="investment" type="number" value="0"></div>
 <div class="field"><label>Project cash flows (optional, comma-separated)</label><input id="projectFlows" placeholder="e.g. 20, 25, 30, 35, 40"></div>
-<div class="actions"><button class="btn" id="run">Run valuation</button><button class="btn secondary" id="demo">Load example</button></div><div class="status" id="status">Ready.</div>
+<div class="actions"><button class="btn" id="run">Run valuation</button><button class="btn secondary" id="demo">Load example</button></div>
+<div class="actions" style="margin-top:10px">
+<button class="btn secondary" id="exportPdf" disabled>Export PDF report</button>
+<button class="btn secondary" id="exportExcel" disabled>Export Excel workbook</button>
+</div>
+<div class="status" id="status">Ready.</div>
 </section>
 <section class="results">
 <div class="panel"><h2>Valuation overview</h2><div class="cards"><div class="metric"><small>Enterprise value</small><strong id="ev">—</strong></div><div class="metric"><small>Equity value</small><strong id="eq">—</strong></div><div class="metric"><small>Project NPV</small><strong id="npv">—</strong></div><div class="metric"><small>Project IRR</small><strong id="irr">—</strong></div></div><div class="hint" id="overviewHint" style="margin-top:10px">Run an analysis to populate valuation outputs.</div></div>
@@ -1209,7 +1240,7 @@ function renderValidationDetails(v){
         ${observationsHtml}`;
 }
 
-$('run').onclick=async()=>{try{$('status').className='status';$('status').textContent='Running forecasting models and valuation…';const history=readHistoryGrid();const pflows=$('projectFlows').value.trim();const payload={company_name:$('company').value,history,assumptions:{forecast_years:+$('years').value,tax_rate:+$('tax').value/100,wacc:+$('wacc').value/100,terminal_growth:+$('growth').value/100,debt:+$('debt').value,cash:+$('cash').value,initial_investment:+$('investment').value,project_cash_flows:pflows?pflows.split(',').map(x=>+x.trim()):null}};const res=await fetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const d=await res.json();if(!res.ok)throw new Error(d.detail||'Analysis failed');const cv=d.company_valuation,pv=d.project_valuation;window.renderFinSightInsights(d);
+$('run').onclick=async()=>{try{$('status').className='status';$('status').textContent='Running forecasting models and valuation…';const history=readHistoryGrid();const pflows=$('projectFlows').value.trim();const payload={company_name:$('company').value,history,assumptions:{forecast_years:+$('years').value,tax_rate:+$('tax').value/100,wacc:+$('wacc').value/100,terminal_growth:+$('growth').value/100,debt:+$('debt').value,cash:+$('cash').value,initial_investment:+$('investment').value,project_cash_flows:pflows?pflows.split(',').map(x=>+x.trim()):null,accounting_framework:$('accountingFramework').value,reporting_currency:$('reportingCurrency').value,financial_units:$('financialUnits').value}};window.finSightLastPayload=payload;const res=await fetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const d=await res.json();if(!res.ok)throw new Error(d.detail||'Analysis failed');const cv=d.company_valuation,pv=d.project_valuation;window.renderFinSightInsights(d);
 $('ev').textContent=fmt(cv.enterprise_value);$('eq').textContent=fmt(cv.equity_value);$('npv').textContent=pv?fmt(pv.npv):'—';$('irr').textContent=pv&&pv.irr!=null?(pv.irr*100).toFixed(2)+'%':'—';$('overviewHint').textContent=`${d.company_name} · Terminal value ${fmt(cv.terminal_value)} · PV of explicit cash flows ${fmt(cv.pv_explicit_cash_flows)}`;
 $('forecastTable').querySelector('tbody').innerHTML=d.forecast.map(x=>`<tr><td>${x.year}</td><td>${fmt(x.revenue)}</td><td>${fmt(x.ebitda)}</td><td>${fmt(x.ebit)}</td><td>${fmt(x.capex)}</td><td>${fmt(x.change_in_nwc)}</td><td>${fmt(x.ufcf)}</td></tr>`).join('');drawCharts(d);
 const m=d.model_results;
@@ -1230,8 +1261,36 @@ $('models').innerHTML=Object.entries(m).map(([key,v])=>`
         ${renderValidationDetails(v)}
     </div>
 `).join('');const sens=d.sensitivity;let html='<tr><th>Growth / WACC</th>'+sens.wacc_pct.map(x=>`<th>${x.toFixed(1)}%</th>`).join('')+'</tr>';for(const row of sens.rows)html+=`<tr><th>${row.terminal_growth_pct.toFixed(1)}%</th>${row.values.map(x=>`<td>${x==null?'—':fmt(x)}</td>`).join('')}</tr>`;$('sensitivity').innerHTML=html;
-const mc=d.monte_carlo;$('monte').innerHTML=mc.simulations_used?`<div class="cards"><div class="metric"><small>10th percentile EV</small><strong>${fmt(mc.p10_enterprise_value)}</strong></div><div class="metric"><small>Median EV</small><strong>${fmt(mc.median_enterprise_value)}</strong></div><div class="metric"><small>90th percentile EV</small><strong>${fmt(mc.p90_enterprise_value)}</strong></div><div class="metric"><small>Simulations</small><strong>${mc.simulations_used}</strong></div></div><p class="hint">Illustrative simulation using ±10% cash-flow variation, 1 percentage-point WACC volatility and 0.5 percentage-point terminal-growth volatility.</p>`:'Monte Carlo simulation unavailable.';
-$('warnings').innerHTML=d.warnings.map(w=>`<div class="warn">${w}</div>`).join('');$('status').className='status ok';$('status').textContent='Analysis completed.';
+const mc=d.monte_carlo;
+const ma=mc.assumptions||{};
+const assumptionRows=[
+    ['Shared FCFF volatility',`${Number(ma.shared_cash_flow_volatility_pct).toFixed(1)}%`],
+    ['Annual FCFF volatility',`${Number(ma.annual_cash_flow_volatility_pct).toFixed(1)}%`],
+    ['Terminal growth volatility',`${Number(ma.terminal_growth_volatility_pct).toFixed(2)} percentage points`],
+    ['WACC-growth spread log volatility',Number(ma.wacc_growth_spread_log_volatility).toFixed(2)],
+    ['Base WACC-growth spread',`${Number(ma.base_wacc_growth_spread_pct).toFixed(2)}%`],
+    ['Terminal growth floor',`${Number(ma.growth_floor_pct).toFixed(1)}%`]
+];
+$('monte').innerHTML=mc.simulations_used?`
+    <div class="cards">
+        <div class="metric"><small>10th percentile EV</small><strong>${fmt(mc.p10_enterprise_value)}</strong></div>
+        <div class="metric"><small>Median EV</small><strong>${fmt(mc.median_enterprise_value)}</strong></div>
+        <div class="metric"><small>90th percentile EV</small><strong>${fmt(mc.p90_enterprise_value)}</strong></div>
+        <div class="metric"><small>Simulations completed</small><strong>${mc.simulations_used.toLocaleString()}</strong></div>
+    </div>
+    <h3 style="margin-top:18px">Simulation assumptions</h3>
+    <div class="tablewrap">
+        <table>
+            <thead><tr><th>Parameter</th><th>Assumption</th></tr></thead>
+            <tbody>${assumptionRows.map(([label,value])=>`
+                <tr><td>${label}</td><td>${value}</td></tr>
+            `).join('')}</tbody>
+        </table>
+    </div>
+    <p class="hint">${mc.methodology}</p>
+    <p class="hint">These distributions are illustrative and not empirically calibrated. Percentiles describe the simulated scenarios, not guaranteed outcomes or statistical confidence intervals.</p>
+`:'Monte Carlo simulation unavailable.';
+$('warnings').innerHTML=d.warnings.map(w=>`<div class="warn">${w}</div>`).join('');$('status').className='status ok';$('status').textContent='Analysis completed.';window.enableFinSightExports();
 }catch(err){$('status').className='status error';$('status').textContent=err.message;}};
 </script>
 <script>
@@ -1538,6 +1597,56 @@ $('warnings').innerHTML=d.warnings.map(w=>`<div class="warn">${w}</div>`).join('
   `;
   document.head.appendChild(style);
   init();
+})();
+</script>
+
+
+<script>
+(function(){
+    async function exportReport(kind, buttonId) {
+        const payload = window.finSightLastPayload;
+        if (!payload) return;
+        const button = document.getElementById(buttonId);
+        const original = button.textContent;
+        button.disabled = true;
+        button.textContent = 'Generating?';
+        try {
+            const response = await fetch(`/api/export/${kind}`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(payload)
+            });
+            if (!response.ok) {
+                let message = 'Report generation failed.';
+                try {
+                    const data = await response.json();
+                    message = data.detail || message;
+                } catch (_) {}
+                throw new Error(message);
+            }
+            const blob = await response.blob();
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = kind === 'pdf' ? 'valuation_report.pdf' : 'valuation_report.xlsx';
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(url);
+        } catch (error) {
+            alert(error.message);
+        } finally {
+            button.disabled = false;
+            button.textContent = original;
+        }
+    }
+
+    document.getElementById('exportPdf').addEventListener('click', () => exportReport('pdf', 'exportPdf'));
+    document.getElementById('exportExcel').addEventListener('click', () => exportReport('excel', 'exportExcel'));
+    window.enableFinSightExports = function() {
+        document.getElementById('exportPdf').disabled = false;
+        document.getElementById('exportExcel').disabled = false;
+    };
 })();
 </script>
 
