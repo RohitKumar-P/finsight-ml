@@ -1,0 +1,42 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Databases and local data
+*.db
+*.sqlite
+*.sqlite3
+
+# IDE and operating system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Temporary and backup files
+*.log
+*.tmp
+*.bak
+index.backup.html
+GITHUB_RELEASE_AUDIT.txt
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+*_audit.txt
+REPOSITORY_REVIEW.txt

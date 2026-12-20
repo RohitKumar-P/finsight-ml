@@ -1,0 +1,1562 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FinSight ML — Financial Valuation</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#090b10;--panel:#11151d;--line:#242b37;--muted:#9aa5b5;--text:#eef2f7;--accent:#9db7ff;--green:#82d9b0;--red:#ff9b9b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% -10%,#1b2638 0,transparent 35%),var(--bg);color:var(--text);font:14px/1.5 Inter,Segoe UI,Arial,sans-serif}
+.wrap{max-width:1240px;margin:auto;padding:30px 22px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px}.brand{font-size:25px;font-weight:700;letter-spacing:-.8px}.sub{color:var(--muted)}.pill{border:1px solid var(--line);border-radius:30px;padding:7px 12px;color:#cbd5e1;font-size:12px}
+.layout{display:grid;grid-template-columns:390px 1fr;gap:18px}.panel{background:linear-gradient(145deg,#141923,#0e1219);border:1px solid var(--line);border-radius:17px;padding:20px;box-shadow:0 16px 50px #0003}.panel h2{font-size:16px;margin:0 0 15px}.field{display:grid;gap:5px;margin-bottom:11px}.field label{font-size:12px;color:#aeb8c6}.field input,.field textarea{width:100%;background:#090d14;color:var(--text);border:1px solid #2a3341;border-radius:9px;padding:9px 10px;font:inherit}.field textarea{min-height:160px;resize:vertical;font:12px/1.5 ui-monospace,Consolas,monospace}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.btn{border:0;border-radius:9px;background:#dce6ff;color:#111827;font-weight:700;padding:11px 15px;cursor:pointer}.btn.secondary{background:#202938;color:#e4ebf7;border:1px solid #344054}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.hint{font-size:11px;color:var(--muted)}.results{display:grid;gap:15px}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.metric{background:#0b1018;border:1px solid var(--line);padding:13px;border-radius:12px}.metric small{display:block;color:var(--muted);font-size:11px}.metric strong{display:block;font-size:20px;margin-top:5px;overflow-wrap:anywhere}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:15px}.chartbox{height:280px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}th,td{text-align:right;padding:9px 8px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}th{color:#aeb8c6;font-weight:600}.muted{color:var(--muted)}.status{font-size:12px;margin-top:10px;color:var(--muted)}.status.error{color:var(--red)}.status.ok{color:var(--green)}.warn{font-size:12px;color:#d6c7a1;padding:9px 11px;border:1px solid #4a402c;border-radius:9px;margin-top:7px}.modelrow{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:8px 0;font-size:12px}.modelrow:last-child{border:0}.hidden{display:none}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,1fr)}}@media(max-width:560px){.wrap{padding:18px 12px}.grid2{grid-template-columns:1fr}.cards{grid-template-columns:1fr 1fr}.top{align-items:flex-start;flex-direction:column}}
+
+/* FinSight workstation layout */
+:root {
+  --bg:#0b0e13;
+  --panel:#151a22;
+  --line:#303947;
+  --muted:#aab5c4;
+  --text:#f2f5fa;
+  --accent:#a9c1ff;
+}
+body {
+  font-size:14px;
+  line-height:1.6;
+}
+.wrap {
+  max-width:1720px;
+  padding:24px 28px 60px;
+}
+.top {
+  margin-bottom:20px;
+}
+.layout {
+  grid-template-columns:minmax(300px,350px) minmax(0,1fr);
+  gap:20px;
+  align-items:start;
+}
+.panel {
+  padding:22px;
+  border-radius:14px;
+  box-shadow:0 8px 28px #0002;
+}
+.panel h2 {
+  font-size:17px;
+  margin-bottom:18px;
+}
+.field {
+  gap:7px;
+  margin-bottom:14px;
+}
+.field label {
+  font-size:13px;
+  color:#c0cad8;
+}
+.field input,.field textarea {
+  padding:11px 12px;
+  min-height:42px;
+  font-size:14px;
+  border-radius:8px;
+}
+.field textarea {
+  min-height:230px;
+  line-height:1.65;
+}
+.two {
+  gap:12px;
+}
+.btn {
+  min-height:44px;
+  padding:11px 18px;
+  font-size:14px;
+}
+.results {
+  min-width:0;
+  gap:18px;
+}
+.cards {
+  gap:12px;
+}
+.metric {
+  padding:17px;
+  border-radius:10px;
+}
+.metric small {
+  font-size:12px;
+}
+.metric strong {
+  font-size:23px;
+  line-height:1.3;
+  font-variant-numeric:tabular-nums;
+}
+.grid2 {
+  gap:18px;
+}
+.chartbox {
+  height:320px;
+}
+.tablewrap {
+  width:100%;
+  overflow:auto;
+  max-height:650px;
+  border:1px solid var(--line);
+  border-radius:9px;
+}
+table {
+  min-width:760px;
+  font-size:13px;
+  font-variant-numeric:tabular-nums;
+}
+th,td {
+  padding:12px 14px;
+  white-space:nowrap;
+}
+thead th {
+  position:sticky;
+  top:0;
+  z-index:2;
+  background:#1b2330;
+}
+tbody tr:hover {
+  background:#ffffff08;
+}
+.modelrow {
+  display:grid;
+  grid-template-columns:minmax(180px,0.8fr) minmax(0,2fr);
+  align-items:center;
+  gap:18px;
+  padding:12px 8px;
+  font-size:13px;
+}
+#models > div {
+  padding:14px 16px;
+  margin:0 0 14px !important;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:#0d121a;
+}
+#models > div > b {
+  display:block;
+  font-size:15px;
+  margin-bottom:8px;
+}
+#models .hint {
+  margin-top:10px;
+  font-size:12px;
+}
+#sensitivity {
+  min-width:800px;
+}
+#warnings {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+  margin-top:14px;
+}
+.warn {
+  margin:0;
+  line-height:1.5;
+}
+.status {
+  font-size:13px;
+}
+@media (min-width:1101px) {
+  .layout > section:first-child {
+    position:sticky;
+    top:16px;
+    max-height:calc(100vh - 32px);
+    overflow-y:auto;
+    scrollbar-width:thin;
+  }
+  /* Give diagnostics and sensitivity the full available width. */
+  .grid2:has(#models) {
+    grid-template-columns:minmax(0,1fr);
+  }
+}
+@media (max-width:1100px) {
+  .layout {
+    grid-template-columns:1fr;
+  }
+  .layout > section:first-child {
+    position:static;
+    max-height:none;
+  }
+}
+@media (max-width:700px) {
+  .wrap {
+    padding:16px 12px 36px;
+  }
+  .grid2 {
+    grid-template-columns:1fr;
+  }
+  .cards {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  .metric strong {
+    font-size:19px;
+  }
+  #warnings {
+    grid-template-columns:1fr;
+  }
+  .modelrow {
+    grid-template-columns:1fr;
+    gap:4px;
+  }
+}
+
+/* Editable historical input grid */
+
+.history-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0}
+.history-grid-wrap{max-height:390px}
+#historyGrid{min-width:850px}
+#historyGrid th,#historyGrid td{padding:7px 8px}
+.grid-input{width:100%;min-width:92px;background:#f5f7fa;color:#17202c;border:1px solid #cbd3df;border-radius:5px;padding:9px 8px;font:13px/1.3 ui-monospace,Consolas,monospace;text-align:right;font-variant-numeric:tabular-nums}
+.grid-input:focus{outline:2px solid #8eabef;border-color:#8eabef}
+#historyGrid td:first-child .grid-input{text-align:center;min-width:72px}
+.remove-row{border:0;background:transparent;color:#ff9b9b;font-size:20px;cursor:pointer;padding:2px 8px}
+#addHistoryRow{padding:7px 11px;min-height:34px;font-size:12px}
+
+
+/* Full-width financial input workspace */
+@media (min-width: 901px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 20px;
+  }
+
+  .layout > section:first-child {
+    position: static !important;
+    top: auto;
+    max-height: none !important;
+    overflow: visible !important;
+    width: 100%;
+  }
+
+  .history-grid-wrap {
+    width: 100%;
+    overflow-x: hidden;
+    max-height: 360px;
+  }
+
+  #historyGrid {
+    width: 100%;
+    min-width: 0 !important;
+    table-layout: fixed;
+  }
+
+  #historyGrid th,
+  #historyGrid td {
+    padding: 9px 10px;
+  }
+
+  #historyGrid th:nth-child(1) { width: 10%; }
+  #historyGrid th:nth-child(2) { width: 17%; }
+  #historyGrid th:nth-child(3) { width: 17%; }
+  #historyGrid th:nth-child(4) { width: 17%; }
+  #historyGrid th:nth-child(5) { width: 17%; }
+  #historyGrid th:nth-child(6) { width: 17%; }
+  #historyGrid th:nth-child(7) { width: 5%; }
+
+  .grid-input {
+    min-width: 0 !important;
+    width: 100%;
+    padding: 10px 7px;
+  }
+
+  .results {
+    width: 100%;
+  }
+}
+
+@media (max-width: 900px) {
+  #historyGrid {
+    min-width: 850px;
+  }
+  .history-grid-wrap {
+    overflow-x: auto;
+  }
+}
+
+
+/* finsight-multiscreen-v1 */
+:root {
+  --screen-bg:#0b0e13;
+  --screen-panel:#141a23;
+  --screen-border:#303947;
+  --screen-text:#eef2f7;
+  --screen-muted:#aab5c4;
+  --screen-accent:#a9c1ff;
+}
+body { min-width:320px; }
+.wrap { width:100%; max-width:1800px; margin:auto; padding:22px clamp(12px,2vw,32px) 48px; }
+.screen-nav {
+  display:flex; gap:8px; align-items:center; overflow-x:auto;
+  padding:8px; margin:0 0 18px; border:1px solid var(--screen-border);
+  border-radius:12px; background:#111720; scrollbar-width:thin;
+}
+.screen-tab {
+  flex:0 0 auto; border:1px solid transparent; border-radius:8px;
+  padding:11px 17px; background:transparent; color:#bac5d4;
+  font:600 13px/1.2 inherit; cursor:pointer;
+}
+.screen-tab:hover { background:#202a38; color:white; }
+.screen-tab[aria-selected="true"] {
+  color:#101722; background:#dce6ff; border-color:#dce6ff;
+}
+.screen-page { display:none; min-width:0; width:100%; }
+.screen-page.active { display:grid; gap:18px; align-content:start; }
+.screen-page > * { min-width:0; }
+.screen-page .panel { width:100%; min-width:0; }
+.screen-page .grid2 { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.screen-page .chartbox { height:clamp(220px,30vw,390px); }
+.screen-page .cards { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.screen-page .tablewrap { max-width:100%; }
+#historyGrid { width:100%; min-width:850px; }
+.history-grid-wrap { overflow-x:auto; max-height: min(55vh,520px); }
+#historyGrid .grid-input { min-width:75px; }
+.screen-page h2 { letter-spacing:-.2px; }
+.screen-page .metric strong { font-variant-numeric:tabular-nums; }
+.screen-heading {
+  display:flex; justify-content:space-between; align-items:flex-end;
+  gap:12px; flex-wrap:wrap; margin-bottom:2px;
+}
+.screen-heading h2 { margin:0; font-size:20px; }
+.screen-heading p { margin:3px 0 0; color:var(--screen-muted); font-size:12px; }
+#screenStatus { color:var(--screen-muted); font-size:12px; margin-left:auto; }
+#models > div { min-width:0; }
+#sensitivity { min-width:650px; }
+@media(max-width:1050px) {
+  .screen-page .cards { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .screen-page .grid2 { grid-template-columns:1fr; }
+}
+@media(max-width:650px) {
+  .wrap { padding:12px 10px 30px; }
+  .top { align-items:flex-start; }
+  .screen-nav { margin-bottom:12px; }
+  .screen-tab { padding:10px 13px; }
+  .screen-page.active { gap:12px; }
+  .screen-page .cards { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .screen-page .metric { padding:11px; }
+  .screen-page .metric strong { font-size:18px; }
+  .screen-page .chartbox { height:250px; }
+  .history-grid-wrap { max-height:55vh; }
+}
+
+
+/* FinSight visual refinement v2 */
+:root {
+  --bg:#090d14;
+  --panel:#111925;
+  --line:#263345;
+  --muted:#9baabd;
+  --text:#edf2fa;
+  --accent:#9bbcff;
+  --green:#67d6a4;
+  --red:#ff8585;
+  --screen-panel:#111925;
+  --screen-border:#263345;
+  --screen-muted:#9baabd;
+}
+
+html {
+  scroll-behavior:smooth;
+  scroll-padding-top:90px;
+}
+
+body {
+  min-width:320px;
+  background:
+    radial-gradient(ellipse at 50% -25%,#1a2b43 0,transparent 55%),
+    #090d14;
+  color:var(--text);
+  font-family:Inter,"Segoe UI",Arial,sans-serif;
+  font-size:14px;
+  line-height:1.55;
+}
+
+.wrap {
+  width:min(100%,1920px);
+  max-width:1920px;
+  margin:auto;
+  padding:24px clamp(14px,2.2vw,40px) 56px;
+}
+
+.top {
+  margin-bottom:20px;
+  align-items:center;
+}
+
+.brand {
+  font-size:27px;
+  font-weight:750;
+  letter-spacing:-1px;
+}
+
+.sub {
+  margin-top:3px;
+  font-size:13px;
+  color:#a7b5c8;
+}
+
+.pill {
+  background:#111c2a;
+  border:1px solid #31445d;
+  border-radius:30px;
+  padding:8px 14px;
+}
+
+.screen-nav {
+  position:sticky;
+  top:8px;
+  z-index:50;
+  display:flex;
+  gap:6px;
+  padding:7px;
+  margin:0 0 24px;
+  background:rgba(15,22,33,.94);
+  border:1px solid #2a394d;
+  border-radius:13px;
+  box-shadow:0 8px 28px #0005;
+  backdrop-filter:blur(16px);
+}
+
+.screen-tab {
+  flex:0 0 auto;
+  border:1px solid transparent;
+  border-radius:9px;
+  padding:11px 18px;
+  color:#aebbd0;
+  background:transparent;
+  font:600 13px/1.2 inherit;
+  transition:background .18s ease,color .18s ease;
+}
+
+.screen-tab:hover {
+  background:#202d40;
+  color:#fff;
+}
+
+.screen-tab[aria-selected="true"] {
+  color:#101a29;
+  background:#dce8ff;
+  border-color:#dce8ff;
+  box-shadow:0 2px 12px #9bbcff30;
+}
+
+.screen-heading {
+  margin:0 0 14px;
+  align-items:center;
+}
+
+.screen-heading h2 {
+  font-size:23px;
+  font-weight:700;
+  letter-spacing:-.6px;
+}
+
+.screen-heading p {
+  color:#9baabd;
+  font-size:13px;
+}
+
+#screenStatus {
+  padding:6px 11px;
+  border:1px solid #29394d;
+  border-radius:20px;
+  background:#111c29;
+  font-size:11px;
+}
+
+.screen-page {
+  gap:20px;
+  width:100%;
+  min-width:0;
+}
+
+.screen-page .panel {
+  min-width:0;
+  padding:clamp(16px,1.5vw,25px);
+  border:1px solid #29384b;
+  border-radius:15px;
+  background:linear-gradient(145deg,#141e2b,#101722 72%);
+  box-shadow:0 8px 28px #0002;
+  transition:border-color .18s ease,transform .18s ease;
+}
+
+.screen-page .panel h2 {
+  margin:0 0 17px;
+  font-size:16px;
+  font-weight:700;
+  letter-spacing:-.25px;
+}
+
+.screen-page .cards {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));
+  gap:12px;
+}
+
+.screen-page .metric {
+  min-width:0;
+  padding:17px;
+  border:1px solid #2a394d;
+  border-radius:12px;
+  background:linear-gradient(145deg,#0d1622,#0b121c);
+}
+
+.screen-page .metric small {
+  color:#a7b6ca;
+  font-size:12px;
+  font-weight:500;
+}
+
+.screen-page .metric strong {
+  margin-top:8px;
+  color:#f2f6fd;
+  font-size:clamp(20px,1.8vw,27px);
+  font-weight:720;
+  letter-spacing:-.6px;
+  font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;
+}
+
+.screen-page .grid2 {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:18px;
+}
+
+.screen-page .chartbox {
+  position:relative;
+  width:100%;
+  height:clamp(260px,27vw,410px);
+  min-width:0;
+}
+
+.screen-page canvas {
+  max-width:100%;
+}
+
+.screen-page .tablewrap,
+.history-grid-wrap {
+  width:100%;
+  max-width:100%;
+  overflow:auto;
+  border:1px solid #29384b;
+  border-radius:10px;
+  scrollbar-color:#465873 #111925;
+}
+
+.screen-page table {
+  width:100%;
+  border-collapse:separate;
+  border-spacing:0;
+  font-size:12px;
+  font-variant-numeric:tabular-nums;
+}
+
+.screen-page th {
+  position:sticky;
+  top:0;
+  z-index:2;
+  padding:12px 13px;
+  color:#b7c6da;
+  background:#1a2636;
+  font-weight:650;
+}
+
+.screen-page td {
+  padding:12px 13px;
+  color:#e0e8f3;
+  border-bottom:1px solid #243143;
+}
+
+.screen-page tbody tr:nth-child(even) {
+  background:#ffffff06;
+}
+
+.screen-page tbody tr:hover {
+  background:#9bbcff0c;
+}
+
+.screen-page tbody tr:last-child td {
+  border-bottom:0;
+}
+
+.screen-page input,
+.screen-page textarea,
+.screen-page select,
+.field input,
+.field textarea {
+  min-height:42px;
+  border:1px solid #33445b;
+  border-radius:9px;
+  background:#0b121c;
+  color:#edf3fc;
+  transition:border-color .15s ease,box-shadow .15s ease;
+}
+
+.screen-page input:focus,
+.screen-page textarea:focus,
+.screen-page select:focus,
+.field input:focus,
+.field textarea:focus {
+  outline:none;
+  border-color:#8eb4f5;
+  box-shadow:0 0 0 3px #8eb4f526;
+}
+
+.grid-input {
+  min-height:42px;
+  background:#0b121c;
+  color:#edf3fc;
+  border-color:#33445b;
+  border-radius:8px;
+}
+
+.btn {
+  min-height:42px;
+  border-radius:9px;
+  background:#dce8ff;
+  color:#101a29;
+  font-weight:700;
+  transition:filter .15s ease,transform .15s ease;
+}
+
+.btn:hover {
+  filter:brightness(1.08);
+  transform:translateY(-1px);
+}
+
+.btn.secondary {
+  background:#1b293b;
+  color:#dce8ff;
+  border:1px solid #354963;
+}
+
+.modelrow {
+  padding:11px 4px;
+  font-size:12px;
+}
+
+.hint,
+.muted {
+  color:#9baabd;
+}
+
+.warn {
+  padding:12px 14px;
+  background:#33291b55;
+  border-color:#655234;
+  border-radius:9px;
+  line-height:1.5;
+}
+
+.verdict-label {
+  font-size:clamp(21px,2vw,29px);
+  line-height:1.3;
+  letter-spacing:-.6px;
+}
+
+.verdict-bridge {
+  gap:12px;
+}
+
+#models > div {
+  padding:15px;
+  margin-bottom:12px;
+  border:1px solid #29384b;
+  border-radius:11px;
+  background:#0d1520;
+}
+
+#historyGrid {
+  width:100%;
+  min-width:850px;
+}
+
+#historyGrid th {
+  background:#1a2636;
+}
+
+#historyGrid td {
+  padding:8px;
+}
+
+#historyGrid .grid-input {
+  width:100%;
+  min-width:75px;
+}
+
+.status {
+  font-size:12px;
+}
+
+.status.ok {
+  color:#67d6a4;
+}
+
+.status.error {
+  color:#ff8585;
+}
+
+@media(min-width:1500px) {
+  .screen-page .grid2 {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
+
+@media(max-width:1050px) {
+  .wrap {
+    padding:18px 16px 40px;
+  }
+  .screen-page .grid2 {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  .screen-page .chartbox {
+    height:300px;
+  }
+}
+
+@media(max-width:760px) {
+  .screen-nav {
+    top:4px;
+    overflow-x:auto;
+    scrollbar-width:thin;
+  }
+  .screen-tab {
+    padding:10px 13px;
+  }
+  .screen-page .grid2 {
+    grid-template-columns:1fr;
+  }
+  .screen-page .cards {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  .screen-page .chartbox {
+    height:270px;
+  }
+  .screen-page .panel {
+    padding:15px;
+  }
+  .history-grid-wrap {
+    max-height:55vh;
+    overflow:auto;
+  }
+}
+
+@media(max-width:430px) {
+  .wrap {
+    padding:12px 9px 28px;
+  }
+  .brand {
+    font-size:23px;
+  }
+  .screen-page .cards {
+    grid-template-columns:1fr 1fr;
+    gap:8px;
+  }
+  .screen-page .metric {
+    padding:12px;
+  }
+  .screen-page .metric strong {
+    font-size:18px;
+  }
+  .screen-page .chartbox {
+    height:235px;
+  }
+  .screen-heading h2 {
+    font-size:20px;
+  }
+}
+
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after {
+    scroll-behavior:auto !important;
+    transition:none !important;
+    animation:none !important;
+  }
+}
+
+
+/* FinSight visual refinement v3 */
+
+.remove-row {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:36px;
+  height:36px;
+  padding:0;
+  border:1px solid transparent;
+  border-radius:9px;
+  color:#a9b8ca;
+  background:transparent;
+  cursor:pointer;
+  transition:all .16s ease;
+}
+
+.remove-row svg {
+  width:17px;
+  height:17px;
+}
+
+.remove-row:hover {
+  color:#ff8585;
+  background:#ff85851a;
+  border-color:#ff858540;
+}
+
+.remove-row:focus-visible {
+  outline:2px solid #9bbcff;
+  outline-offset:2px;
+}
+
+.history-toolbar {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:12px;
+  margin:16px 0;
+}
+
+.history-toolbar .hint {
+  font-size:12px;
+  color:#a9b8ca;
+}
+
+.history-grid-wrap {
+  max-height:min(62vh,620px);
+  overflow:auto;
+  border:1px solid #2b3b50;
+  border-radius:12px;
+  background:#0d1520;
+}
+
+#historyGrid {
+  width:100%;
+  min-width:0 !important;
+  table-layout:fixed;
+  border-collapse:separate;
+  border-spacing:0;
+}
+
+#historyGrid th {
+  padding:13px 10px;
+  background:#1a2738;
+  color:#b8c9df;
+  font-size:11px;
+  font-weight:700;
+  text-align:center;
+  letter-spacing:.35px;
+  text-transform:uppercase;
+}
+
+#historyGrid th:nth-child(1) {width:9%}
+#historyGrid th:nth-child(2),
+#historyGrid th:nth-child(3),
+#historyGrid th:nth-child(4),
+#historyGrid th:nth-child(5),
+#historyGrid th:nth-child(6) {width:16%}
+#historyGrid th:nth-child(7) {width:11%}
+
+#historyGrid td {
+  padding:8px 9px;
+  border-bottom:1px solid #253449;
+}
+
+#historyGrid tbody tr {
+  transition:background .15s ease;
+}
+
+#historyGrid tbody tr:hover {
+  background:#9bbcff0b;
+}
+
+#historyGrid tbody tr:last-child td {
+  border-bottom:0;
+}
+
+#historyGrid .grid-input {
+  width:100%;
+  min-width:0 !important;
+  min-height:43px;
+  padding:9px 8px;
+  border:1px solid #2b3b50;
+  border-radius:8px;
+  background:#0a121d;
+  color:#edf3fc;
+  font-size:13px;
+  text-align:right;
+  font-variant-numeric:tabular-nums;
+}
+
+#historyGrid td:first-child .grid-input {
+  text-align:center;
+}
+
+#historyGrid .grid-input:focus {
+  outline:none;
+  border-color:#91b6f6;
+  box-shadow:0 0 0 3px #91b6f620;
+}
+
+#addHistoryRow {
+  min-height:39px;
+  padding:8px 15px;
+  border:1px solid #3b5271;
+  border-radius:9px;
+  background:#1b2b40;
+  color:#dce9ff;
+  font-size:12px;
+  font-weight:650;
+}
+
+#addHistoryRow:hover {
+  background:#263b56;
+}
+
+.screen-page .panel {
+  border:1px solid #29394e;
+  border-radius:15px;
+  background:linear-gradient(150deg,#151f2d 0%,#101722 75%);
+  box-shadow:0 10px 30px #00000020;
+}
+
+.screen-page .panel h2 {
+  color:#eaf1fc;
+  font-size:16px;
+  letter-spacing:-.35px;
+}
+
+.screen-page .metric {
+  position:relative;
+  overflow:hidden;
+  border:1px solid #2c3e55;
+  border-radius:12px;
+  background:linear-gradient(145deg,#101c2a,#0b131e);
+}
+
+.screen-page .metric small {
+  letter-spacing:.2px;
+}
+
+.screen-page .metric strong {
+  font-size:clamp(21px,2vw,29px);
+  line-height:1.25;
+}
+
+.screen-page .chartbox {
+  height:clamp(280px,28vw,430px);
+}
+
+.screen-page .tablewrap {
+  border-radius:11px;
+  border-color:#2b3b50;
+}
+
+.screen-page th {
+  font-size:11px;
+  letter-spacing:.2px;
+  text-transform:uppercase;
+}
+
+.screen-page td {
+  font-size:12px;
+}
+
+.screen-page .hint {
+  line-height:1.65;
+}
+
+.screen-nav {
+  border-color:#2d3e54;
+  background:rgba(14,22,34,.96);
+}
+
+.screen-tab {
+  font-weight:650;
+}
+
+.screen-tab[aria-selected="true"] {
+  background:#dce8ff;
+  color:#101a29;
+  box-shadow:0 2px 12px #9bbcff20;
+}
+
+#models > div {
+  border:1px solid #2a3a50;
+  border-radius:12px;
+  background:#0e1723;
+}
+
+.verdict-label {
+  font-weight:750;
+}
+
+@media(max-width:1050px) {
+  #historyGrid {
+    min-width:850px !important;
+    table-layout:auto;
+  }
+
+  #historyGrid th:nth-child(n) {
+    width:auto;
+  }
+
+  .history-grid-wrap {
+    overflow:auto;
+  }
+}
+
+@media(max-width:650px) {
+  .history-grid-wrap {
+    max-height:55vh;
+  }
+
+  .screen-page .chartbox {
+    height:260px;
+  }
+
+  .screen-page .metric strong {
+    font-size:19px;
+  }
+}
+
+</style></head>
+<body><main class="wrap">
+<header class="top"><div><div class="brand">FinSight ML</div><div class="sub">Financial forecasting · DCF · Project appraisal</div></div><div class="pill" id="apiStatus">Checking API…</div></header>
+<div class="layout">
+<section class="panel"><h2>Model inputs</h2>
+<div class="field"><label>Company / project name</label><input id="company" value="Illustrative Company"></div>
+<div class="field"><label>Historical financials (JSON rows)</label><textarea id="history" class="hidden"></textarea>
+<div class="history-toolbar">
+  <span class="hint">Edit historical financials directly. Use consistent currency units.</span>
+  <button type="button" class="btn secondary" id="addHistoryRow">+ Add year</button>
+</div>
+<div class="tablewrap history-grid-wrap">
+  <table id="historyGrid">
+    <thead><tr>
+      <th>Year</th><th>Revenue</th><th>EBITDA</th>
+      <th>D&amp;A</th><th>CapEx</th><th>NWC</th><th></th>
+    </tr></thead>
+    <tbody id="historyGridBody"></tbody>
+  </table>
+</div><div class="hint">Required: year, revenue, ebitda. Optional: depreciation, capex, nwc. Use consistent currency units.</div></div>
+<div class="field"><label>Or upload historical CSV / Excel</label><input type="file" id="file" accept=".csv,.xlsx,.xls"><div class="hint">Column names accepted: year, revenue/sales, ebitda, depreciation, capex, nwc.</div></div>
+<div class="two"><div class="field"><label>Forecast years</label><input id="years" type="number" min="1" max="15" value="5"></div><div class="field"><label>Tax rate (%)</label><input id="tax" type="number" step="0.1" value="25"></div></div>
+<div class="two"><div class="field"><label>WACC (%)</label><input id="wacc" type="number" step="0.1" value="12"></div><div class="field"><label>Terminal growth (%)</label><input id="growth" type="number" step="0.1" value="3"></div></div>
+<div class="two"><div class="field"><label>Debt (same units)</label><input id="debt" type="number" value="0"></div><div class="field"><label>Cash (same units)</label><input id="cash" type="number" value="0"></div></div>
+<div class="field"><label>Initial project investment (same units, optional)</label><input id="investment" type="number" value="0"></div>
+<div class="field"><label>Project cash flows (optional, comma-separated)</label><input id="projectFlows" placeholder="e.g. 20, 25, 30, 35, 40"></div>
+<div class="actions"><button class="btn" id="run">Run valuation</button><button class="btn secondary" id="demo">Load example</button></div><div class="status" id="status">Ready.</div>
+</section>
+<section class="results">
+<div class="panel"><h2>Valuation overview</h2><div class="cards"><div class="metric"><small>Enterprise value</small><strong id="ev">—</strong></div><div class="metric"><small>Equity value</small><strong id="eq">—</strong></div><div class="metric"><small>Project NPV</small><strong id="npv">—</strong></div><div class="metric"><small>Project IRR</small><strong id="irr">—</strong></div></div><div class="hint" id="overviewHint" style="margin-top:10px">Run an analysis to populate valuation outputs.</div></div>
+<div class="grid2"><div class="panel"><h2>Revenue and EBITDA forecast</h2><div class="chartbox"><canvas id="forecastChart"></canvas></div></div><div class="panel"><h2>Forecast UFCF</h2><div class="chartbox"><canvas id="cashChart"></canvas></div></div></div>
+<div class="panel"><h2>Forecast financials</h2><div class="tablewrap"><table id="forecastTable"><thead><tr><th>Year</th><th>Revenue</th><th>EBITDA</th><th>EBIT</th><th>CapEx</th><th>Δ NWC</th><th>UFCF</th></tr></thead><tbody><tr><td colspan="7" class="muted">No forecast generated yet.</td></tr></tbody></table></div></div>
+<div class="grid2"><div class="panel"><h2>Model validation</h2><div id="models" class="muted">Validation scores appear after analysis.</div></div><div class="panel"><h2>DCF sensitivity</h2><div class="tablewrap"><table id="sensitivity"><tbody><tr><td class="muted">No sensitivity results yet.</td></tr></tbody></table></div></div></div>
+<div class="panel"><h2>Risk simulation and notes</h2><div id="monte" class="muted">Monte Carlo results appear after analysis.</div><div id="warnings"></div></div>
+</section></div></main>
+<script>
+const example=[
+ {year:2021,revenue:720,ebitda:145,depreciation:22,capex:35,nwc:65},
+ {year:2022,revenue:790,ebitda:166,depreciation:24,capex:38,nwc:70},
+ {year:2023,revenue:875,ebitda:190,depreciation:27,capex:42,nwc:76},
+ {year:2024,revenue:960,ebitda:216,depreciation:29,capex:46,nwc:82},
+ {year:2025,revenue:1060,ebitda:244,depreciation:32,capex:50,nwc:90}
+];
+const $=id=>document.getElementById(id);let forecastChart,cashChart;
+
+const historyFields = ['year','revenue','ebitda','depreciation','capex','nwc'];
+
+function renderHistoryGrid(){
+    const rows = JSON.parse($('history').value || '[]');
+    $('historyGridBody').innerHTML = rows.map((r,i) => `
+      <tr>
+        ${historyFields.map(field => `
+          <td><input class="grid-input" type="number"
+            ${field==='year'?'step="1"':'step="any"'}
+            data-field="${field}" value="${Number(r[field] ?? 0)}"
+            aria-label="${field} row ${i+1}"></td>
+        `).join('')}
+        <td><button type="button" class="remove-row"
+          data-remove="${i}" title="Remove row" aria-label="Remove year ${r.year}">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"
+              fill="none" stroke="currentColor" stroke-width="1.7"
+              stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button></td>
+      </tr>`).join('');
+}
+
+function readHistoryGrid(){
+    const rows = [...$('historyGridBody').querySelectorAll('tr')].map(tr => {
+        const row = {};
+        tr.querySelectorAll('[data-field]').forEach(input => {
+            row[input.dataset.field] = input.value.trim()==='' ? NaN : Number(input.value);
+        });
+        return row;
+    });
+    if(rows.length < 3) throw new Error('Enter at least three historical years.');
+    for(let i=0;i<rows.length;i++){
+        const r=rows[i];
+        if(!historyFields.every(k=>Number.isFinite(r[k])))
+            throw new Error(`Complete every financial value in row ${i+1}. Use 0 where a value is unavailable.`);
+        if(!Number.isInteger(r.year))
+            throw new Error(`Year in row ${i+1} must be a whole number.`);
+        if([r.revenue,r.depreciation,r.capex,r.nwc].some(v=>v<0))
+            throw new Error(`Revenue, D&A, CapEx and NWC cannot be negative (row ${i+1}).`);
+    }
+    rows.sort((a,b)=>a.year-b.year);
+    if(new Set(rows.map(r=>r.year)).size!==rows.length)
+        throw new Error('Historical years must be unique.');
+    return rows;
+}
+
+function addHistoryRow(){
+    const rows=readHistoryGridSafe();
+    const lastYear=rows.length ? Math.max(...rows.map(r=>Number(r.year))) : new Date().getFullYear()-1;
+    rows.push({year:lastYear+1,revenue:0,ebitda:0,depreciation:0,capex:0,nwc:0});
+    $('history').value=JSON.stringify(rows);
+    renderHistoryGrid();
+}
+
+function readHistoryGridSafe(){
+    return [...$('historyGridBody').querySelectorAll('tr')].map(tr=>{
+        const r={};
+        tr.querySelectorAll('[data-field]').forEach(input=>r[input.dataset.field]=Number(input.value)||0);
+        return r;
+    });
+}
+
+$('addHistoryRow').addEventListener('click',addHistoryRow);
+$('historyGridBody').addEventListener('click',e=>{
+    const button=e.target.closest('[data-remove]');
+    if(!button)return;
+    const rows=readHistoryGridSafe();
+    rows.splice(Number(button.dataset.remove),1);
+    $('history').value=JSON.stringify(rows);
+    renderHistoryGrid();
+});
+
+function loadExample(){ $('history').value=JSON.stringify(example,null,2);$('company').value='Illustrative Manufacturing Co.';$('investment').value=250;$('projectFlows').value='65, 75, 85, 95, 105';renderHistoryGrid(); }
+loadExample();
+fetch('/api/health').then(r=>r.json()).then(()=>{$('apiStatus').textContent='API connected';}).catch(()=>{$('apiStatus').textContent='API unavailable';});
+$('demo').onclick=loadExample;
+$('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;const fd=new FormData();fd.append('file',f);$('status').textContent='Reading workbook…';try{const r=await fetch('/api/preview-file',{method:'POST',body:fd});const d=await r.json();if(!r.ok)throw new Error(d.detail||'Upload failed');$('history').value=JSON.stringify(d.rows,null,2);renderHistoryGrid();$('status').textContent=`Loaded ${d.row_count} historical rows from ${f.name}.`;}catch(err){$('status').textContent=err.message;$('status').className='status error';}});
+function fmt(v){return v==null||!Number.isFinite(v)?'—':Number(v).toLocaleString(undefined,{maximumFractionDigits:2});}
+function fmtMetric(v,metric){
+    if(v===null || v===undefined || !Number.isFinite(Number(v))) return "N/A";
+    const n=Number(v);
+    if(/margin|\/ revenue/i.test(metric)) return (n*100).toFixed(6)+" pp";
+    return n.toFixed(6);
+}
+function drawCharts(d){const f=d.forecast,labels=f.map(x=>x.year);if(forecastChart)forecastChart.destroy();if(cashChart)cashChart.destroy();forecastChart=new Chart($('forecastChart'),{type:'line',data:{labels,datasets:[{label:'Revenue',data:f.map(x=>x.revenue),borderColor:'#a9c1ff',backgroundColor:'#a9c1ff22',tension:.25},{label:'EBITDA',data:f.map(x=>x.ebitda),borderColor:'#82d9b0',backgroundColor:'#82d9b022',tension:.25}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#dbe4f0'}}},scales:{x:{ticks:{color:'#9aa5b5'},grid:{color:'#252d39'}},y:{ticks:{color:'#9aa5b5'},grid:{color:'#252d39'}}}}});cashChart=new Chart($('cashChart'),{type:'bar',data:{labels,datasets:[{label:'UFCF',data:f.map(x=>x.ufcf),backgroundColor:'#91a9e8'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#dbe4f0'}}},scales:{x:{ticks:{color:'#9aa5b5'},grid:{color:'#252d39'}},y:{ticks:{color:'#9aa5b5'},grid:{color:'#252d39'}}}}});}
+function renderValidationDetails(v){
+    const groups = Object.entries(v.validation_observations || {});
+    const baseline = v.baseline || {};
+    const range = v.prediction_range || {};
+
+    const baselineHtml = `
+        <div class="modelrow">
+            <span>Naive baseline MAE</span>
+            <strong>${fmtMetric(baseline.mae, v.metric)}</strong>
+        </div>
+        <div class="modelrow">
+            <span>Relative MAE improvement</span>
+            <strong>${v.relative_mae_improvement_pct == null ? 'N/A' : v.relative_mae_improvement_pct.toFixed(2) + '%'}</strong>
+        </div>
+        <div class="hint">Baseline: ${baseline.model || 'Not available'} | Validation points: ${baseline.validation_points ?? 0}</div>`;
+
+    const rangeHtml = range.lower?.length
+        ? `<div class="hint">
+            <b>Indicative forecast range</b>
+            <div class="tablewrap">
+                <table>
+                    <thead><tr><th>Year</th><th>Lower</th><th>Forecast</th><th>Upper</th></tr></thead>
+                    <tbody>${range.lower.map((lower,i)=>`
+                        <tr><td>${v.forecast_years[i]}</td><td>${fmt(lower)}</td><td>${fmt(v.forecast[i])}</td><td>${fmt(range.upper[i])}</td></tr>
+                    `).join('')}</tbody>
+                </table>
+            </div>
+            <p>${range.method || ''}</p>
+            <p>${v.prediction_range_warning || ''}</p>
+        </div>`
+        : '<div class="hint">Forecast range unavailable: insufficient validation evidence.</div>';
+
+    const observationsHtml = groups.length
+        ? groups.map(([model,rows])=>`
+            <details style="margin:8px 0 12px 12px">
+                <summary style="cursor:pointer">${model} - ${rows.length} observations</summary>
+                <div class="tablewrap">
+                    <table>
+                        <thead><tr><th>Year</th><th>Actual</th><th>Predicted</th><th>Absolute error</th></tr></thead>
+                        <tbody>${rows.map(r=>`
+                            <tr><td>${r.year}</td><td>${fmt(r.actual)}</td><td>${fmt(r.predicted)}</td><td>${fmt(r.absolute_error)}</td></tr>
+                        `).join('')}</tbody>
+                    </table>
+                </div>
+            </details>`).join('')
+        : '<p class="hint">Insufficient historical data for chronological validation.</p>';
+
+    return `${baselineHtml}${rangeHtml}
+        <div class="hint">${v.validation_method || ''}</div>
+        ${v.data_warning ? `<div class="warn">${v.data_warning}</div>` : ''}
+        ${observationsHtml}`;
+}
+
+$('run').onclick=async()=>{try{$('status').className='status';$('status').textContent='Running forecasting models and valuation…';const history=readHistoryGrid();const pflows=$('projectFlows').value.trim();const payload={company_name:$('company').value,history,assumptions:{forecast_years:+$('years').value,tax_rate:+$('tax').value/100,wacc:+$('wacc').value/100,terminal_growth:+$('growth').value/100,debt:+$('debt').value,cash:+$('cash').value,initial_investment:+$('investment').value,project_cash_flows:pflows?pflows.split(',').map(x=>+x.trim()):null}};const res=await fetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const d=await res.json();if(!res.ok)throw new Error(d.detail||'Analysis failed');const cv=d.company_valuation,pv=d.project_valuation;window.renderFinSightInsights(d);
+const insightChart = Chart.getChart('profitabilityChart');
+const insightStatus = document.getElementById('screenStatus');
+if (insightStatus) {
+    insightStatus.textContent =
+        'Analysis rendered | Verdict: ' +
+        (document.getElementById('verdictLabel')?.textContent || 'MISSING') +
+        ' | Historical: ' +
+        (d.historical_profitability?.length ?? 0) +
+        ' | Forecast: ' +
+        (d.forecast?.length ?? 0) +
+        ' | Chart: ' +
+        (insightChart ? 'READY' : 'MISSING');
+}
+console.info('[FinSight diagnostic]', {
+    verdict: d.verdict,
+    historicalRows: d.historical_profitability?.length,
+    forecastRows: d.forecast?.length,
+    chartCreated: !!insightChart
+});$('ev').textContent=fmt(cv.enterprise_value);$('eq').textContent=fmt(cv.equity_value);$('npv').textContent=pv?fmt(pv.npv):'—';$('irr').textContent=pv&&pv.irr!=null?(pv.irr*100).toFixed(2)+'%':'—';$('overviewHint').textContent=`${d.company_name} · Terminal value ${fmt(cv.terminal_value)} · PV of explicit cash flows ${fmt(cv.pv_explicit_cash_flows)}`;
+$('forecastTable').querySelector('tbody').innerHTML=d.forecast.map(x=>`<tr><td>${x.year}</td><td>${fmt(x.revenue)}</td><td>${fmt(x.ebitda)}</td><td>${fmt(x.ebit)}</td><td>${fmt(x.capex)}</td><td>${fmt(x.change_in_nwc)}</td><td>${fmt(x.ufcf)}</td></tr>`).join('');drawCharts(d);
+const m=d.model_results;
+$('models').innerHTML=Object.entries(m).map(([key,v])=>`
+    <div style="margin-bottom:18px">
+        <b>${v.metric}</b>
+        <div class="modelrow">
+            <span>Selected: ${v.selected_model}</span>
+            <span>${v.validation.length ? 'Validated' : 'Low data'}</span>
+        </div>
+        ${v.validation.map(s=>`
+            <div class="modelrow">
+                <span>${s.model}</span>
+                <span>MAE ${fmtMetric(s.mae,v.metric)} | RMSE ${fmtMetric(s.rmse,v.metric)} | ${s.validation_points} points</span>
+            </div>
+        `).join('')}
+        <div class="hint">${v.selection_reason || ''}</div>
+        ${renderValidationDetails(v)}
+    </div>
+`).join('');const sens=d.sensitivity;let html='<tr><th>Growth / WACC</th>'+sens.wacc_pct.map(x=>`<th>${x.toFixed(1)}%</th>`).join('')+'</tr>';for(const row of sens.rows)html+=`<tr><th>${row.terminal_growth_pct.toFixed(1)}%</th>${row.values.map(x=>`<td>${x==null?'—':fmt(x)}</td>`).join('')}</tr>`;$('sensitivity').innerHTML=html;
+const mc=d.monte_carlo;$('monte').innerHTML=mc.simulations_used?`<div class="cards"><div class="metric"><small>10th percentile EV</small><strong>${fmt(mc.p10_enterprise_value)}</strong></div><div class="metric"><small>Median EV</small><strong>${fmt(mc.median_enterprise_value)}</strong></div><div class="metric"><small>90th percentile EV</small><strong>${fmt(mc.p90_enterprise_value)}</strong></div><div class="metric"><small>Simulations</small><strong>${mc.simulations_used}</strong></div></div><p class="hint">Illustrative simulation using ±10% cash-flow variation, 1 percentage-point WACC volatility and 0.5 percentage-point terminal-growth volatility.</p>`:'Monte Carlo simulation unavailable.';
+$('warnings').innerHTML=d.warnings.map(w=>`<div class="warn">${w}</div>`).join('');$('status').className='status ok';$('status').textContent='Analysis completed.';
+}catch(err){$('status').className='status error';$('status').textContent=err.message;}};
+</script>
+<script>
+/* FinSight multi-screen workspace */
+(function(){
+  const layout = document.querySelector('.layout');
+  if (!layout || layout.dataset.multiscreen === 'ready') return;
+
+  const inputPanel = layout.querySelector(':scope > section:first-child');
+  const results = layout.querySelector(':scope > section.results');
+  if (!inputPanel || !results) return;
+
+  const resultNodes = [...results.children];
+  const overview = resultNodes.find(n => n.querySelector('#ev'));
+  const charts = resultNodes.find(n => n.querySelector('#forecastChart'));
+  const forecast = resultNodes.find(n => n.querySelector('#forecastTable'));
+  const diagnosticsGrid = resultNodes.find(n => n.querySelector('#models'));
+  const risk = resultNodes.find(n => n.querySelector('#monte'));
+  const modelPanel = diagnosticsGrid?.querySelector('#models')?.closest('.panel');
+  const sensitivityPanel = diagnosticsGrid?.querySelector('#sensitivity')?.closest('.panel');
+
+  if (![overview, charts, forecast, modelPanel, sensitivityPanel, risk].every(Boolean)) {
+    console.error('FinSight screen layout: a required panel was not found.');
+    return;
+  }
+
+  const nav = document.createElement('nav');
+  nav.className = 'screen-nav';
+  nav.setAttribute('aria-label','Financial analysis screens');
+
+  const definitions = [
+    ['inputs','Financials','Historical financial input'],
+    ['overview','Overview','Valuation summary'],
+    ['forecast','Forecast','Operating projections'],
+    ['valuation','Valuation','DCF and sensitivity'],
+    ['diagnostics','Diagnostics','Model validation and risk']
+  ];
+
+  const pages = {};
+  definitions.forEach(([id,label]) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'screen-tab';
+    button.textContent = label;
+    button.dataset.target = id;
+    button.setAttribute('aria-controls','screen-'+id);
+    button.setAttribute('aria-selected','false');
+    nav.appendChild(button);
+
+    const page = document.createElement('section');
+    page.className = 'screen-page';
+    page.id = 'screen-'+id;
+    page.dataset.screen = id;
+    page.setAttribute('aria-label',label);
+    pages[id] = page;
+  });
+
+  const heading = document.createElement('div');
+  heading.className = 'screen-heading';
+  heading.innerHTML = '<div><h2 id="screenTitle">Financials</h2><p id="screenDescription">Historical company financials and assumptions</p></div><span id="screenStatus">Ready</span>';
+
+  layout.replaceChildren(nav, heading, ...Object.values(pages));
+  layout.dataset.multiscreen = 'ready';
+  layout.style.display = 'block';
+
+  pages.inputs.appendChild(inputPanel);
+  pages.overview.appendChild(overview);
+  pages.forecast.append(charts,forecast);
+  pages.valuation.append(sensitivityPanel,risk);
+  pages.diagnostics.append(modelPanel);
+
+  const labels = {
+    inputs:['Financials','Enter or import historical company financials and valuation assumptions.'],
+    overview:['Overview','Review enterprise value, equity value and key valuation outputs.'],
+    forecast:['Forecast','Inspect revenue, EBITDA and unlevered free cash flow projections.'],
+    valuation:['Valuation','Examine DCF sensitivity, terminal value and risk ranges.'],
+    diagnostics:['Diagnostics','Compare forecasting models and inspect validation evidence.']
+  };
+
+  function activate(id, updateHash=true) {
+    if (!pages[id]) id='overview';
+    Object.entries(pages).forEach(([key,page]) => {
+      const active=key===id;
+      page.classList.toggle('active',active);
+      page.setAttribute('aria-hidden',String(!active));
+      nav.querySelector(`[data-target="${key}"]`).setAttribute('aria-selected',String(active));
+    });
+    document.getElementById('screenTitle').textContent=labels[id][0];
+    document.getElementById('screenDescription').textContent=labels[id][1];
+    document.getElementById('screenStatus').textContent='API-connected workspace';
+    if(updateHash) history.replaceState(null,'','#'+id);
+    window.dispatchEvent(new Event('resize'));
+  }
+
+  nav.addEventListener('click',event=>{
+    const button=event.target.closest('[data-target]');
+    if(button) activate(button.dataset.target);
+  });
+
+  window.addEventListener('hashchange',()=>{
+    activate(location.hash.slice(1),false);
+  });
+
+  activate(['inputs','overview','forecast','valuation','diagnostics'].includes(location.hash.slice(1))
+    ? location.hash.slice(1) : 'inputs',false);
+})();
+</script>
+
+
+<script>
+/* finsight-insights-v1 */
+(function(){
+  let profitabilityChart = null;
+
+  function makePanel(title, subtitle, id){
+    const panel = document.createElement('div');
+    panel.className = 'panel';
+    panel.id = id;
+    const heading = document.createElement('h2');
+    heading.textContent = title;
+    panel.appendChild(heading);
+    if(subtitle){
+      const note = document.createElement('p');
+      note.className = 'hint';
+      note.textContent = subtitle;
+      panel.appendChild(note);
+    }
+    return panel;
+  }
+
+  function addText(parent, label, value){
+    const row = document.createElement('div');
+    row.className = 'verdict-row';
+    const left = document.createElement('span');
+    left.textContent = label;
+    const right = document.createElement('strong');
+    right.textContent = value;
+    row.append(left,right);
+    parent.appendChild(row);
+  }
+
+  function init(){
+    const overview = document.querySelector('#screen-overview');
+    const forecast = document.querySelector('#screen-forecast');
+    if(!overview || !forecast) return false;
+
+    if(!document.getElementById('finsightVerdict')){
+      const panel = makePanel(
+        'Valuation conclusion',
+        'An explanation of what the model indicates under the assumptions entered.',
+        'finsightVerdict'
+      );
+      const verdict = document.createElement('div');
+      verdict.id = 'verdictLabel';
+      verdict.className = 'verdict-label';
+      const confidence = document.createElement('div');
+      confidence.id = 'verdictConfidence';
+      confidence.className = 'hint';
+      const explanation = document.createElement('p');
+      explanation.id = 'verdictExplanation';
+      explanation.className = 'verdict-explanation';
+      const bridge = document.createElement('div');
+      bridge.id = 'valuationBridge';
+      bridge.className = 'verdict-bridge';
+      const reasons = document.createElement('div');
+      reasons.id = 'verdictReasons';
+      panel.append(verdict,confidence,explanation,bridge,reasons);
+      overview.appendChild(panel);
+    }
+
+    if(!document.getElementById('profitabilityPanel')){
+      const panel = makePanel(
+        'Profitability: historical vs forecast',
+        'Values below zero indicate losses. All series use the same units as your uploaded financial statements.',
+        'profitabilityPanel'
+      );
+      const chartBox = document.createElement('div');
+      chartBox.className = 'chartbox';
+      chartBox.style.height = 'clamp(280px,42vw,440px)';
+      const canvas = document.createElement('canvas');
+      canvas.id = 'profitabilityChart';
+      chartBox.appendChild(canvas);
+      panel.appendChild(chartBox);
+      forecast.appendChild(panel);
+    }
+    return true;
+  }
+
+  window.renderFinSightInsights = function(d){
+    if(!init()) return;
+
+    const v = d.verdict || {};
+    const cv = d.company_valuation || {};
+    const verdict = document.getElementById('verdictLabel');
+    verdict.textContent = v.label || 'Valuation conclusion unavailable';
+    verdict.className = 'verdict-label ' +
+      ((cv.equity_value ?? 0) > 0 ? 'positive' : 'caution');
+
+    document.getElementById('verdictConfidence').textContent =
+      'Evidence level: ' + (v.confidence || 'Not assessed');
+
+    document.getElementById('verdictExplanation').textContent =
+      v.interpretation || 'Review the assumptions and supporting diagnostics before drawing a conclusion.';
+
+    const bridge = document.getElementById('valuationBridge');
+    bridge.replaceChildren();
+    addText(bridge,'Enterprise value',fmt(cv.enterprise_value));
+    addText(bridge,'Less: debt',fmt(d.assumptions?.debt ?? 0));
+    addText(bridge,'Add: cash',fmt(d.assumptions?.cash ?? 0));
+    addText(bridge,'Equity value',fmt(cv.equity_value));
+    addText(bridge,'Present value of terminal value',fmt(cv.pv_terminal_value));
+    addText(bridge,'Terminal value contribution',
+      cv.terminal_value_share_pct == null ? 'N/A' :
+      Number(cv.terminal_value_share_pct).toFixed(1)+'%');
+
+    const reasons = document.getElementById('verdictReasons');
+    reasons.replaceChildren();
+    const items = [...(v.reasons || [])];
+    if(!items.length){
+      const item = document.createElement('p');
+      item.className = 'hint';
+      item.textContent = 'No additional verdict warnings were returned. This does not guarantee forecast accuracy.';
+      reasons.appendChild(item);
+    } else {
+      items.forEach(reason=>{
+        const item = document.createElement('div');
+        item.className = 'insight-warning';
+        item.textContent = reason;
+        reasons.appendChild(item);
+      });
+    }
+
+    const hist = d.historical_profitability || [];
+    const future = d.forecast || [];
+    const labels = [
+      ...hist.map(x=>String(x.year)),
+      ...future.map(x=>String(x.year))
+    ];
+    const combined = (key) => [
+      ...hist.map(x=>x[key] == null ? null : Number(x[key])),
+      ...future.map(x=>x[key] == null ? null : Number(x[key]))
+    ];
+
+    const canvas = document.getElementById('profitabilityChart');
+    if(!canvas || typeof Chart === 'undefined') return;
+    if(profitabilityChart) profitabilityChart.destroy();
+
+    const series = [
+      {key:'ebitda',label:'EBITDA'},
+      {key:'ebit',label:'EBIT'},
+      {key:'nopat',label:'NOPAT'},
+      {key:'ufcf',label:'UFCF'}
+    ];
+
+    profitabilityChart = new Chart(canvas,{
+      type:'line',
+      data:{
+        labels,
+        datasets:series.map((item,index)=>({
+          label:item.label,
+          data:combined(item.key),
+          borderWidth:2,
+          tension:.2,
+          spanGaps:false,
+          pointRadius:3,
+          borderDash:index===3?[6,4]:[],
+          fill:false
+        }))
+      },
+      options:{
+        responsive:true,
+        maintainAspectRatio:false,
+        interaction:{mode:'index',intersect:false},
+        plugins:{
+          legend:{labels:{color:'#dbe4f0',usePointStyle:true}},
+          tooltip:{callbacks:{
+            label:ctx=>ctx.dataset.label+': '+(ctx.parsed.y==null?'N/A':fmt(ctx.parsed.y))
+          }}
+        },
+        scales:{
+          x:{ticks:{color:'#aab5c4'},grid:{color:'#27303d'}},
+          y:{
+            ticks:{color:'#aab5c4'},
+            grid:{color:ctx=>ctx.tick.value===0?'#d5deed':'#27303d'},
+            title:{display:true,text:'Financial value',color:'#aab5c4'}
+          }
+        }
+      }
+    });
+  };
+
+  const style = document.createElement('style');
+  style.textContent = `
+    .verdict-label{font-size:22px;font-weight:750;letter-spacing:-.4px;margin:8px 0}
+    .verdict-label.positive{color:#82d9b0}
+    .verdict-label.caution{color:#ffbd83}
+    .verdict-explanation{color:#c4cedb;max-width:900px;margin:12px 0 18px}
+    .verdict-bridge{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;border-top:1px solid #303947}
+    .verdict-row{display:flex;justify-content:space-between;gap:12px;padding:12px 2px;border-bottom:1px solid #303947;font-size:13px}
+    .verdict-row span{color:#aab5c4}
+    .verdict-row strong{font-variant-numeric:tabular-nums;text-align:right}
+    .insight-warning{padding:11px 13px;margin-top:8px;border:1px solid #55442d;background:#251e15;border-radius:9px;color:#e8d1a7;font-size:12px}
+    @media(max-width:650px){.verdict-bridge{grid-template-columns:1fr}.verdict-label{font-size:19px}}
+  `;
+  document.head.appendChild(style);
+  init();
+})();
+</script>
+
+</body></html>
