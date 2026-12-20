@@ -1,120 +1,193 @@
-# FinSight ML
-### Financial Forecasting, Valuation and Project Appraisal
+﻿# FinSight ML
 
-FinSight ML is a local financial analysis platform built with Python and FastAPI. It combines historical financial data analysis, statistical forecasting, discounted cash flow valuation and project appraisal in an interactive dashboard.
+**Financial Forecasting | DCF Valuation | Project Appraisal**
 
-## Features
+FinSight ML is a Python-based financial analysis platform for exploring historical company performance, forecasting financial drivers, performing discounted cash flow valuation, and evaluating investment projects.
 
-- Historical financial data entry and CSV/XLSX upload.
+It combines a FastAPI backend with an interactive browser dashboard and Excel/PDF reporting.
+
+## Core capabilities
+
+### Financial analysis
+- Historical financial statement data entry.
+- CSV and XLSX upload and preview.
+- Revenue, EBITDA, and operating performance analysis.
 - Financial driver forecasting.
-- Chronological model validation and forecast diagnostics.
-- Revenue, EBITDA and unlevered free cash flow projections.
+- Chronological model validation and baseline comparison.
+
+### Company valuation
+- Unlevered Free Cash Flow (UFCF) projections.
 - Discounted Cash Flow (DCF) valuation.
-- Enterprise value and equity value calculations.
+- Weighted Average Cost of Capital (WACC).
+- Terminal value using the Gordon Growth approach.
+- Enterprise value to equity value bridge.
 - WACC and terminal growth sensitivity analysis.
 - Monte Carlo valuation simulation.
-- Project NPV, IRR, profitability index and payback calculations.
-- Interactive dashboard with financial charts and tables.
 
-## Technology
+### Project appraisal
+- Net Present Value (NPV).
+- Internal Rate of Return (IRR).
+- Profitability index.
+- Simple payback analysis.
 
-- Python 3.12
-- FastAPI
-- NumPy
-- pandas
-- NumPy Financial
-- Chart.js
-- HTML and CSS
+### Reporting
+- Excel valuation workbook.
+- PDF valuation report.
+- Historical financial inputs and forecast assumptions.
+- Formula-linked forecast and valuation schedules.
+- Configurable reporting currency and financial units.
+- IFRS / US GAAP reporting preference and accounting-policy review checklist.
+
+## Technology stack
+
+| Component | Technology |
+|---|---|
+| Backend | Python 3.12, FastAPI |
+| Data processing | pandas, NumPy |
+| Financial calculations | numpy-financial |
+| Excel reporting | openpyxl |
+| PDF reporting | ReportLab |
+| Dashboard | HTML, CSS, JavaScript |
+| Charts | Chart.js |
+| Testing | Python unittest |
 
 ## Requirements
 
-- Windows 10 or Windows 11
-- Python 3.12
-- Internet connection for the Chart.js dashboard CDN
+- Windows 10 or Windows 11.
+- Python 3.12.
+- Internet connection for the Chart.js CDN used by the dashboard.
 
 ## Installation
 
-Open PowerShell in the project directory.
+Clone the repository and enter its directory:
+
+```powershell
+git clone YOUR_REPOSITORY_URL
+cd finance_decisions
+```
+
+Create the virtual environment:
 
 ```powershell
 py -3.12 -m venv .venv
+```
+
+Install dependencies:
+
+```powershell
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-## Run the application
+## Run
+
+Start the application:
 
 ```powershell
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Open:
+Open the dashboard:
 
-http://127.0.0.1:8000
+**http://127.0.0.1:8000**
+
+The server runs locally by default.
 
 ## Input data
 
-FinSight ML accepts historical financial data through CSV, XLSX or the dashboard input interface.
-
-Required fields:
+Historical financial data can be entered through the dashboard or uploaded using CSV/XLSX files.
 
 | Field | Description |
 |---|---|
-| year | Fiscal year |
-| revenue | Annual revenue |
-| ebitda | Earnings before interest, taxes, depreciation and amortization |
+| `year` | Financial reporting year |
+| `revenue` | Annual revenue |
+| `ebitda` | Earnings before interest, taxes, depreciation and amortization |
+| `depreciation` | Depreciation and amortisation |
+| `capex` | Capital expenditure |
+| `nwc` | Net working capital balance |
 
-Optional fields:
+Revenue, EBITDA, depreciation, CapEx and NWC must use consistent currency units and scale.
 
-| Field | Description |
-|---|---|
-| depreciation | Depreciation and amortization |
-| capex | Capital expenditure |
-| nwc | Net working capital balance |
-
-All financial figures must use consistent currency units.
-
-A sample dataset is included in `sample_financials.csv`.
+A sample dataset is provided in `sample_financials.csv`.
 
 ## Valuation methodology
 
-The application calculates unlevered free cash flow using:
+### Unlevered Free Cash Flow
 
+The model uses:
+
+```text
 UFCF = NOPAT + D&A - CapEx - Change in NWC
+```
 
-DCF enterprise value is calculated by discounting projected UFCF and terminal value using WACC.
+### Discounted Cash Flow
 
-Equity value is calculated as:
+Enterprise value is estimated by discounting projected UFCF and terminal value using WACC.
 
+The terminal value uses the Gordon Growth Model:
+
+```text
+Terminal Value = Final Year UFCF × (1 + g) / (WACC - g)
+```
+
+Where `g` is the perpetual growth assumption.
+
+### Equity value bridge
+
+```text
 Equity Value = Enterprise Value - Debt + Cash
+```
 
-Project appraisal includes NPV, IRR, profitability index and simple payback.
+### Project appraisal
+
+Project cash flows are evaluated using NPV, IRR, profitability index and simple payback calculations.
+
+## Reporting configuration
+
+The application supports reporting preferences for:
+
+- Accounting framework: IFRS or US GAAP.
+- Reporting currency: configurable three-letter currency code.
+- Financial units: units, thousands, millions or billions.
+
+**Important:** These settings provide reporting labels and a policy-review framework. They do not constitute a complete accounting conversion engine, automatic currency conversion, or certification of IFRS/US GAAP compliance. Input values must already use the selected currency and scale.
 
 ## API endpoints
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| GET | /api/health | Application health |
-| POST | /api/analyze | Financial analysis |
-| POST | /api/preview-file | CSV/XLSX preview |
+| GET | `/api/health` | Application health |
+| POST | `/api/analyze` | Run financial analysis |
+| POST | `/api/preview-file` | Preview uploaded financial data |
+| POST | `/api/export/excel` | Generate Excel report |
+| POST | `/api/export/pdf` | Generate PDF report |
 
 ## Testing
 
-Run the test suite using Python's built-in unittest:
+Run the automated test suite:
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
+The current project test suite has passed 32 tests in the recorded release validation.
+
 ## Important limitations
 
-- Forecasts are estimates, not guaranteed outcomes.
-- Model validation on short historical datasets is inherently limited.
-- DCF outputs depend heavily on WACC, terminal growth and forecast assumptions.
-- Monte Carlo results are illustrative and are not calibrated probability forecasts.
-- Tax calculations are simplified.
-- The application does not generate investment recommendations or buy/sell signals.
+- Forecasts are estimates and depend on input quality and assumptions.
+- Short historical datasets limit meaningful model validation.
+- DCF results are sensitive to WACC, terminal growth and forecast assumptions.
+- Monte Carlo distributions are illustrative and are not empirically calibrated probability forecasts.
+- Tax calculations are simplified and do not model all tax-loss carryforwards or deferred tax effects.
+- Project cash flows may use forecast UFCF as a proxy when explicit project cash flows are not supplied.
+- Currency and unit settings do not automatically convert or rescale input values.
+- IFRS / US GAAP settings do not establish full accounting compliance.
+- The platform does not provide investment recommendations or buy/sell signals.
 
 ## Disclaimer
 
-FinSight ML is an educational and analytical software project. Its outputs should not be treated as investment advice or a substitute for independent financial analysis.
+FinSight ML is an educational and analytical software project. It is not investment advice, an audit opinion, or a substitute for professional financial, accounting or valuation work.
+
+## License
+
+No open-source license has been selected yet. All rights remain with the copyright holder unless a license is added to this repository.
