@@ -62,8 +62,8 @@ It combines a FastAPI backend with an interactive browser dashboard and Excel/PD
 Clone the repository and enter its directory:
 
 ```powershell
-git clone YOUR_REPOSITORY_URL
-cd finance_decisions
+git clone https://github.com/RohitKumar-P/finsight-ml.git
+cd finsight-ml
 ```
 
 Create the virtual environment:
@@ -191,3 +191,9 @@ FinSight ML is an educational and analytical software project. It is not investm
 ## License
 
 No open-source license has been selected yet. All rights remain with the copyright holder unless a license is added to this repository.
+
+
+## Architecture
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the system architecture and data flow.
+
