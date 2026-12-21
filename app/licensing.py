@@ -277,13 +277,15 @@ def verify_checkout(body: VerifyCheckoutBody, user: dict[str, Any] = Depends(cur
         sub = db.execute("SELECT * FROM subscriptions WHERE provider_subscription_id=? AND user_id=?", (body.razorpay_subscription_id, user["id"])).fetchone()
     if not sub:
         raise HTTPException(status_code=404, detail="Subscription not found.")
-    if sub["status"] != "created":
-        raise HTTPException(status_code=409, detail="This subscription authorisation has already been processed.")
     _, secret = _razorpay_credentials()
     message = (body.razorpay_payment_id + "|" + body.razorpay_subscription_id).encode()
     expected = hmac.new(secret.encode(), message, hashlib.sha256).hexdigest()
     if not hmac.compare_digest(expected, body.razorpay_signature):
         raise HTTPException(status_code=400, detail="Payment authorisation signature is invalid.")
+    if sub["status"] != "created":
+        with _db() as db:
+            existing_license = db.execute("SELECT expires_at FROM licenses WHERE user_id=? AND source_id=? AND status='active' ORDER BY created_at DESC LIMIT 1", (user["id"], sub["id"])).fetchone()
+        return {"status": "trial_active" if existing_license else "authorisation_already_processed", "trial_expires_at": existing_license["expires_at"] if existing_license else None}
     now = _now()
     trial_end = now + int(sub["trial_days"]) * 86400
     with _db() as db:
@@ -325,7 +327,16 @@ async def razorpay_webhook(request: FastAPIRequest, x_razorpay_signature: str | 
         if sub:
             status = entity.get("status", "")
             current_end = int(entity.get("current_end") or entity.get("end_at") or 0)
-            if event_type == "subscription.charged":
+            if event_type == "subscription.authenticated":
+                db.execute("UPDATE subscriptions SET status='authenticated',updated_at=? WHERE id=?", (_now(), sub["id"]))
+                if int(sub["trial_days"]) > 0:
+                    already_granted = db.execute("SELECT 1 FROM licenses WHERE user_id=? AND source_id=? AND kind='individual_trial' LIMIT 1", (sub["user_id"], sub["id"])).fetchone()
+                    if not already_granted:
+                        now = _now()
+                        db.execute("INSERT INTO licenses(id,user_id,kind,status,starts_at,expires_at,source_id,created_at) VALUES(?,?,'individual_trial','active',?,?,?,?)", (str(uuid.uuid4()), sub["user_id"], now, now + int(sub["trial_days"]) * 86400, sub["id"], now))
+            elif event_type == "subscription.activated":
+                db.execute("UPDATE subscriptions SET status='active',updated_at=? WHERE id=?", (_now(), sub["id"]))
+            elif event_type == "subscription.charged":
                 _grant_paid_license(db, sub["user_id"], sub, current_end or (_now() + (365 if sub["plan_key"].endswith("annual") else 30) * 86400))
                 payment = payload.get("payload", {}).get("payment", {}).get("entity", {})
                 if payment.get("id"):
