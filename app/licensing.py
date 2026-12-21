@@ -2,12 +2,14 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+from contextlib import contextmanager
 import json
 import os
 import secrets
 import sqlite3
 import time
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
@@ -27,12 +29,20 @@ PLANS = {
 RAZORPAY_BASE = "https://api.razorpay.com/v1"
 
 
-def _db() -> sqlite3.Connection:
+@contextmanager
+def _db():
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(DB_PATH, timeout=15)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys=ON")
-    return conn
+    try:
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
 
 
 def init_licensing_db() -> None:
@@ -53,6 +63,15 @@ def init_licensing_db() -> None:
 
 def _now() -> int:
     return int(time.time())
+
+
+def _four_years_from(timestamp: int) -> int:
+    start = datetime.fromtimestamp(timestamp, timezone.utc)
+    try:
+        end = start.replace(year=start.year + 4)
+    except ValueError:
+        end = start.replace(year=start.year + 4, day=28)
+    return int(end.timestamp())
 
 
 def _password_hash(password: str, salt: bytes | None = None) -> str:
@@ -358,7 +377,7 @@ def review_student(application_id: str, approved: bool, x_admin_token: str | Non
         db.execute("UPDATE student_verifications SET status=?,reviewer_note=?,reviewed_at=? WHERE id=?", ("approved" if approved else "rejected", note[:1000], now, application_id))
         if approved:
             db.execute("UPDATE licenses SET status='expired' WHERE user_id=? AND kind='student_sponsored' AND status='active'", (application["user_id"],))
-            db.execute("INSERT INTO licenses(id,user_id,kind,status,starts_at,expires_at,source_id,created_at) VALUES(?,?,'student_sponsored','active',?,?,?,?)", (str(uuid.uuid4()), application["user_id"], now, now + 4 * 365 * 86400, application_id, now))
+            db.execute("INSERT INTO licenses(id,user_id,kind,status,starts_at,expires_at,source_id,created_at) VALUES(?,?,'student_sponsored','active',?,?,?,?)", (str(uuid.uuid4()), application["user_id"], now, _four_years_from(now), application_id, now))
     return {"application_id": application_id, "status": "approved" if approved else "rejected"}
 
 
