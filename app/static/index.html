@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FinSight ML — Financial Valuation</title>
+<title>FinSight ML - Financial Valuation</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
 :root{color-scheme:dark;--bg:#090b10;--panel:#11151d;--line:#242b37;--muted:#9aa5b5;--text:#eef2f7;--accent:#9db7ff;--green:#82d9b0;--red:#ff9b9b}
@@ -1380,7 +1380,7 @@ $('warnings').innerHTML=d.warnings.map(w=>`<div class="warn">${w}</div>`).join('
     });
     document.getElementById('screenTitle').textContent=labels[id][0];
     document.getElementById('screenDescription').textContent=labels[id][1];
-    document.getElementById('screenStatus').textContent='API-connected workspace';
+    document.getElementById('screenStatus').textContent='Local analysis workspace';
     if(updateHash) history.replaceState(null,'','#'+id);
     window.dispatchEvent(new Event('resize'));
   }
@@ -1609,7 +1609,7 @@ $('warnings').innerHTML=d.warnings.map(w=>`<div class="warn">${w}</div>`).join('
         const button = document.getElementById(buttonId);
         const original = button.textContent;
         button.disabled = true;
-        button.textContent = 'Generating?';
+        button.textContent = 'Generating...';
         try {
             const response = await fetch(`/api/export/${kind}`, {
                 method: 'POST',

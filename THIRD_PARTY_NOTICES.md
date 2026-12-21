@@ -1,11 +1,14 @@
-# FinSight ML â€” Third-Party Notices
+# FinSight ML - Third-Party Notices
 
-FinSight ML uses third-party software. The project does not claim ownership of those components; their respective copyright notices and license terms continue to apply.
+**Publication date:** 21 December 2026
 
-## Direct Python dependencies
-The current requirements.txt declares these direct dependencies:
+FinSight ML incorporates or relies on third-party software. The project owner does not claim ownership of those components. Each component remains subject to its own copyright, license, attribution, and notice requirements.
 
-| Package | Project |
+## 1. Direct Python dependencies
+
+The following packages are declared as direct dependencies in `requirements.txt`. Version ranges in that file are installation constraints, not a record of the exact versions installed in every environment.
+
+| Package | Upstream project |
 |---|---|
 | FastAPI | https://github.com/fastapi/fastapi |
 | Uvicorn | https://github.com/encode/uvicorn |
@@ -16,8 +19,25 @@ The current requirements.txt declares these direct dependencies:
 | python-multipart | https://github.com/Kludex/python-multipart |
 | ReportLab | https://github.com/MrBitBucket/reportlab |
 
-## Browser dependency
-The dashboard loads Chart.js from a public CDN. Project: https://github.com/chartjs/Chart.js
+## 2. Browser dependency
 
-## License verification
-This list identifies direct dependencies and a browser library; it is not a complete inventory of transitive dependencies, bundled assets, or exact license text for every installed version. Before redistributing a packaged build or deployment image, record exact versions, inspect installed license metadata, include required notices, review transitive dependencies and CDN terms, and update this document. Third-party components remain governed by their own licenses.
+The dashboard loads Chart.js from a public CDN:
+
+- Project: https://github.com/chartjs/Chart.js
+- CDN resource: https://cdn.jsdelivr.net/npm/chart.js
+
+The browser may contact the CDN when loading the dashboard. Refer to the upstream project and CDN provider for applicable license and service terms.
+
+## 3. Scope and verification
+
+This notice identifies direct dependencies declared by the project and the browser library referenced by the dashboard. It is not a complete software bill of materials and does not enumerate every transitive dependency, optional extra, operating-system component, bundled asset, or dependency version present in a particular installation.
+
+Before redistributing a packaged application, container, installer, or hosted product, the distributor should:
+
+1. generate an inventory of the exact dependency versions included;
+2. inspect license metadata and copyright notices for direct and transitive dependencies;
+3. include attribution and license texts required by those dependencies;
+4. review obligations relating to source distribution, notices, modifications, and bundled assets; and
+5. update this document and include a suitable software bill of materials where appropriate.
+
+Third-party licenses prevail for the components to which they apply. Nothing in the FinSight ML source-available license purports to relicense third-party materials.
