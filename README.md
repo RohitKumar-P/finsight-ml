@@ -262,3 +262,22 @@ Run tests with:
 \`\`\`powershell
 .\\.venv\\Scripts\\python.exe -m unittest discover -s tests -v
 \`\`\`
+
+
+### Administrator review operations
+
+Generate a strong random administrator token locally and store it only in the server environment:
+
+\`\`\`powershell
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+\`\`\`
+
+Use the X-Admin-Token HTTP header with the configured FINSIGHT_ADMIN_TOKEN. The initial implementation exposes these administrator endpoints:
+
+- GET /api/admin/students/pending - list pending student applications.
+- GET /api/admin/students/{application_id}/evidence - retrieve private evidence for review.
+- POST /api/admin/students/{application_id}/decision?approved=true - approve or reject a student application.
+- GET /api/admin/commercial/pending - list quotation requests.
+- POST /api/admin/commercial/{request_id}/grant - grant access after entering the signed agreement reference, verified payment reference, positive fee in paise, and license duration.
+
+These endpoints are operational scaffolding, not a full admin console. Protect the admin token as a production secret, rotate it, restrict access at the network layer, and record review actions in a controlled operational process.
