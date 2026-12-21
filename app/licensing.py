@@ -258,8 +258,8 @@ def create_subscription(body: CheckoutBody, user: dict[str, Any] = Depends(curre
         if existing:
             raise HTTPException(status_code=409, detail="You already have a subscription in progress or active.")
     with _db() as db:
-        prior_trial = db.execute("SELECT 1 FROM licenses WHERE user_id=? AND kind IN ('individual_trial','individual_paid') LIMIT 1", (user['id'],)).fetchone()
-    trial_days = 0 if prior_trial else TRIAL_DAYS
+        prior_subscription = db.execute("SELECT 1 FROM subscriptions WHERE user_id=? LIMIT 1", (user['id'],)).fetchone()
+    trial_days = 0 if prior_subscription else TRIAL_DAYS
     provider_plan_id = _provider_plan(body.plan)
     start_at = _now() + trial_days * 86400
     plan = PLANS[body.plan]
