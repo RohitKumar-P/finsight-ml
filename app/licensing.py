@@ -136,6 +136,8 @@ def _razorpay_credentials() -> tuple[str, str]:
     key_id, key_secret = os.getenv("RAZORPAY_KEY_ID", ""), os.getenv("RAZORPAY_KEY_SECRET", "")
     if not key_id or not key_secret:
         raise HTTPException(status_code=503, detail="Payments are not configured. Add Razorpay test credentials to the server environment.")
+    if key_id.startswith("rzp_live_") and os.getenv("FINSIGHT_ALLOW_LIVE_PAYMENTS", "false").lower() != "true":
+        raise HTTPException(status_code=503, detail="Live payments are disabled. Complete test-mode validation before enabling live payments.")
     return key_id, key_secret
 
 
@@ -378,3 +380,49 @@ def grant_commercial_license(request_id: str, duration_days: int = 365, x_admin_
 
 def init_on_startup() -> None:
     init_licensing_db()
+
+
+@router.post("/billing/cancel")
+def cancel_subscription(user: dict[str, Any] = Depends(current_user)):
+    with _db() as db:
+        sub = db.execute(
+            "SELECT * FROM subscriptions WHERE user_id=? AND status IN ('authenticated','active','pending') ORDER BY created_at DESC LIMIT 1",
+            (user["id"],),
+        ).fetchone()
+    if not sub:
+        raise HTTPException(status_code=404, detail="No cancellable subscription was found.")
+    result = _razorpay_request("POST", "/subscriptions/" + sub["provider_subscription_id"] + "/cancel", {"cancel_at_cycle_end": 1})
+    with _db() as db:
+        db.execute("UPDATE subscriptions SET status='cancel_requested',updated_at=? WHERE id=?", (_now(), sub["id"]))
+    return {"status": "cancellation_requested", "provider_status": result.get("status")}
+
+
+@router.get("/admin/students/pending")
+def pending_students(x_admin_token: str | None = Header(default=None)):
+    _require_admin(x_admin_token)
+    with _db() as db:
+        rows = db.execute(
+            "SELECT id,user_id,institution,institution_email,status,submitted_at FROM student_verifications WHERE status='pending' ORDER BY submitted_at",
+        ).fetchall()
+    return {"applications": [dict(row) for row in rows]}
+
+
+@router.get("/admin/students/{application_id}/evidence")
+def student_evidence(application_id: str, x_admin_token: str | None = Header(default=None)):
+    _require_admin(x_admin_token)
+    from fastapi.responses import FileResponse
+    with _db() as db:
+        row = db.execute("SELECT evidence_path FROM student_verifications WHERE id=?", (application_id,)).fetchone()
+    if not row or not row["evidence_path"] or not Path(row["evidence_path"]).is_file():
+        raise HTTPException(status_code=404, detail="Student evidence not found.")
+    return FileResponse(row["evidence_path"], filename="student-evidence" + Path(row["evidence_path"]).suffix)
+
+
+@router.get("/admin/commercial/pending")
+def pending_commercial_requests(x_admin_token: str | None = Header(default=None)):
+    _require_admin(x_admin_token)
+    with _db() as db:
+        rows = db.execute(
+            "SELECT id,user_id,organization,contact_email,intended_use,estimated_users,status,created_at FROM commercial_requests WHERE status='pending' ORDER BY created_at",
+        ).fetchall()
+    return {"requests": [dict(row) for row in rows]}
