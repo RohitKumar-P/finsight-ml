@@ -16,7 +16,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Request as FastAPIRequest, UploadFile
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, Field
 
 router = APIRouter(prefix="/api", tags=["accounts-and-licensing"])
 DB_PATH = Path(os.getenv("FINSIGHT_LICENSE_DB", "./data/finsight_licensing.sqlite3"))
