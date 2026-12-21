@@ -221,7 +221,7 @@ def run_analysis(request: AnalysisRequest) -> dict[str, Any]:
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request):
     try:
-        current_user(request)
+        require_license(current_user(request))
     except HTTPException:
         return RedirectResponse(url="/account", status_code=303)
     with open("app/static/index.html", encoding="utf-8") as f:
