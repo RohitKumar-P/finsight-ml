@@ -13,7 +13,7 @@ from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-from fastapi import APIRouter, Depends, File, Header, HTTPException, Request as FastAPIRequest, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Request as FastAPIRequest, UploadFile
 from pydantic import BaseModel, EmailStr, Field
 
 router = APIRouter(prefix="/api", tags=["accounts-and-licensing"])
@@ -306,7 +306,10 @@ async def razorpay_webhook(request: FastAPIRequest, x_razorpay_signature: str | 
 
 
 @router.post("/student/apply", status_code=201)
-async def student_apply(body: StudentBody, evidence: UploadFile = File(...), user: dict[str, Any] = Depends(current_user)):
+async def student_apply(institution: str = Form(...), institution_email: str | None = Form(default=None), evidence: UploadFile = File(...), user: dict[str, Any] = Depends(current_user)):
+    institution = institution.strip()
+    if len(institution) < 2 or len(institution) > 200:
+        raise HTTPException(status_code=422, detail="Institution name must be between 2 and 200 characters.")
     filename = (evidence.filename or "").lower()
     if not filename.endswith((".pdf", ".png", ".jpg", ".jpeg")):
         raise HTTPException(status_code=400, detail="Upload a PDF, PNG or JPEG student document.")
@@ -325,7 +328,7 @@ async def student_apply(body: StudentBody, evidence: UploadFile = File(...), use
         if pending:
             stored.unlink(missing_ok=True)
             raise HTTPException(status_code=409, detail="You already have a student application awaiting review.")
-        db.execute("INSERT INTO student_verifications(id,user_id,institution,institution_email,evidence_path,status,submitted_at) VALUES(?,?,?,?,?,'pending',?)", (evidence_id, user["id"], body.institution, body.institution_email, str(stored), _now()))
+        db.execute("INSERT INTO student_verifications(id,user_id,institution,institution_email,evidence_path,status,submitted_at) VALUES(?,?,?,?,?,'pending',?)", (evidence_id, user["id"], institution, institution_email, str(stored), _now()))
     return {"application_id": evidence_id, "status": "pending_review"}
 
 
