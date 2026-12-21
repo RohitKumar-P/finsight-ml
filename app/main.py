@@ -5,17 +5,24 @@ from typing import Any, Literal
 
 import numpy as np
 import pandas as pd
-from fastapi import FastAPI, File, HTTPException, UploadFile
-from fastapi.responses import HTMLResponse, Response
+from fastapi import FastAPI, File, HTTPException, UploadFile, Depends, Request
+from fastapi.responses import HTMLResponse, Response, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from .forecasting import forecast_series
 from .valuation import dcf_valuation, monte_carlo_dcf, project_metrics, sensitivity_grid
 from .reporting import build_excel_report, build_pdf_report
+from .licensing import router as licensing_router, init_on_startup, current_user, require_license
 
 app = FastAPI(title="FinSight ML", version="1.0.0", description="Financial forecasting, DCF and project appraisal")
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
+app.include_router(licensing_router)
+
+
+@app.on_event("startup")
+def initialize_licensing():
+    init_on_startup()
 
 
 class HistoricalRow(BaseModel):
@@ -212,8 +219,18 @@ def run_analysis(request: AnalysisRequest) -> dict[str, Any]:
 
 
 @app.get("/", response_class=HTMLResponse)
-def home():
+def home(request: Request):
+    try:
+        current_user(request)
+    except HTTPException:
+        return RedirectResponse(url="/account", status_code=303)
     with open("app/static/index.html", encoding="utf-8") as f:
+        return f.read()
+
+
+@app.get("/account", response_class=HTMLResponse)
+def account_page():
+    with open("app/static/account.html", encoding="utf-8") as f:
         return f.read()
 
 
@@ -223,7 +240,7 @@ def health():
 
 
 @app.post("/api/analyze")
-def analyze(payload: AnalysisRequest):
+def analyze(payload: AnalysisRequest, _license=Depends(require_license)):
     try:
         return run_analysis(payload)
     except (ValueError, ArithmeticError) as exc:
@@ -239,7 +256,7 @@ def _report_filename(company_name: str, extension: str) -> str:
 
 
 @app.post("/api/export/pdf")
-def export_pdf(payload: AnalysisRequest):
+def export_pdf(payload: AnalysisRequest, _license=Depends(require_license)):
     try:
         result = run_analysis(payload)
         content = build_pdf_report(result)
@@ -254,7 +271,7 @@ def export_pdf(payload: AnalysisRequest):
 
 
 @app.post("/api/export/excel")
-def export_excel(payload: AnalysisRequest):
+def export_excel(payload: AnalysisRequest, _license=Depends(require_license)):
     try:
         result = run_analysis(payload)
         content = build_excel_report(result)
@@ -272,7 +289,7 @@ MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
 
 @app.post("/api/preview-file")
-async def preview_file(file: UploadFile = File(...)):
+async def preview_file(file: UploadFile = File(...), _license=Depends(require_license)):
     name = (file.filename or "").lower()
     try:
         content = await file.read(MAX_UPLOAD_BYTES + 1)
