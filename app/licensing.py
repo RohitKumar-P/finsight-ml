@@ -50,7 +50,7 @@ def init_licensing_db() -> None:
         db.executescript("""
         CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,email TEXT UNIQUE NOT NULL,password_hash TEXT NOT NULL,created_at INTEGER NOT NULL,is_active INTEGER NOT NULL DEFAULT 1);
         CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,expires_at INTEGER NOT NULL,created_at INTEGER NOT NULL);
-        CREATE TABLE IF NOT EXISTS legal_acceptances(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,terms_version TEXT NOT NULL,billing_terms_version TEXT NOT NULL,accepted_at INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS legal_acceptances(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,terms_version TEXT NOT NULL,billing_terms_version TEXT NOT NULL,privacy_addendum_version TEXT NOT NULL,accepted_at INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS licenses(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,kind TEXT NOT NULL,status TEXT NOT NULL,starts_at INTEGER NOT NULL,expires_at INTEGER NOT NULL,source_id TEXT,created_at INTEGER NOT NULL);
         CREATE INDEX IF NOT EXISTS idx_licenses_user ON licenses(user_id,status,expires_at);
         CREATE TABLE IF NOT EXISTS subscriptions(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,plan_key TEXT NOT NULL,provider_subscription_id TEXT UNIQUE NOT NULL,provider_plan_id TEXT,status TEXT NOT NULL,paid_through INTEGER,trial_days INTEGER NOT NULL DEFAULT 7,created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL);
@@ -203,7 +203,7 @@ def register(body: RegisterBody):
             raise HTTPException(status_code=409, detail="An account with this email already exists.")
         user_id = str(uuid.uuid4())
         db.execute("INSERT INTO users(id,email,password_hash,created_at) VALUES(?,?,?,?)", (user_id, email, _password_hash(body.password), _now()))
-        db.execute("INSERT INTO legal_acceptances(id,user_id,terms_version,billing_terms_version,accepted_at) VALUES(?,?,?,?,?)", (str(uuid.uuid4()), user_id, "1.0", "1.0", _now()))
+        db.execute("INSERT INTO legal_acceptances(id,user_id,terms_version,billing_terms_version,privacy_addendum_version,accepted_at) VALUES(?,?,?,?,?,?)", (str(uuid.uuid4()), user_id, "1.0", "1.0", "1.0", _now()))
         token = _new_session(db, user_id)
     from fastapi.responses import JSONResponse
     response = JSONResponse({"id": user_id, "email": email})
