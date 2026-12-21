@@ -50,6 +50,7 @@ def init_licensing_db() -> None:
         db.executescript("""
         CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,email TEXT UNIQUE NOT NULL,password_hash TEXT NOT NULL,created_at INTEGER NOT NULL,is_active INTEGER NOT NULL DEFAULT 1);
         CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,expires_at INTEGER NOT NULL,created_at INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS legal_acceptances(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,terms_version TEXT NOT NULL,billing_terms_version TEXT NOT NULL,accepted_at INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS licenses(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,kind TEXT NOT NULL,status TEXT NOT NULL,starts_at INTEGER NOT NULL,expires_at INTEGER NOT NULL,source_id TEXT,created_at INTEGER NOT NULL);
         CREATE INDEX IF NOT EXISTS idx_licenses_user ON licenses(user_id,status,expires_at);
         CREATE TABLE IF NOT EXISTS subscriptions(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,plan_key TEXT NOT NULL,provider_subscription_id TEXT UNIQUE NOT NULL,provider_plan_id TEXT,status TEXT NOT NULL,paid_through INTEGER,created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL);
@@ -122,6 +123,7 @@ def require_license(user: dict[str, Any] = Depends(current_user)) -> dict[str, A
 class RegisterBody(BaseModel):
     email: str = Field(min_length=5, max_length=254)
     password: str = Field(min_length=12, max_length=128)
+    accepted_terms: bool = False
 
 
 class LoginBody(BaseModel):
@@ -194,11 +196,14 @@ def register(body: RegisterBody):
     email = body.email.strip().lower()
     if "@" not in email or "." not in email.rsplit("@", 1)[-1]:
         raise HTTPException(status_code=422, detail="Enter a valid email address.")
+    if not body.accepted_terms:
+        raise HTTPException(status_code=400, detail="Accept the Terms of Use, Billing Terms and Privacy Policy to create an account.")
     with _db() as db:
         if db.execute("SELECT 1 FROM users WHERE email=?", (email,)).fetchone():
             raise HTTPException(status_code=409, detail="An account with this email already exists.")
         user_id = str(uuid.uuid4())
         db.execute("INSERT INTO users(id,email,password_hash,created_at) VALUES(?,?,?,?)", (user_id, email, _password_hash(body.password), _now()))
+        db.execute("INSERT INTO legal_acceptances(id,user_id,terms_version,billing_terms_version,accepted_at) VALUES(?,?,?,?,?)", (str(uuid.uuid4()), user_id, "1.0", "1.0", _now()))
         token = _new_session(db, user_id)
     from fastapi.responses import JSONResponse
     response = JSONResponse({"id": user_id, "email": email})
