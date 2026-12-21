@@ -205,3 +205,58 @@ The current local application does not implement accounts, payments, analytics, 
 ## Architecture
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the system architecture and data flow.
+
+
+## 14. Accounts, subscriptions, and licensing (feature branch)
+
+The licensing implementation is being introduced on the feature/licensing-payments branch. It is not enabled on master unless and until this work is reviewed and merged.
+
+Proposed individual plans:
+- Individual Monthly: INR 100 per month, with a seven-day trial.
+- Individual Annual: INR 999 per year, with a seven-day trial.
+
+The trial requires a Razorpay subscription authorisation. The first recurring charge is scheduled after the seven-day trial, subject to the payment provider's mandate and applicable recurring-payment rules. The annual price is a proposed discounted plan.
+
+Student sponsorship:
+- Free four-year student license, subject to sponsorship availability and manual approval.
+- Applicants submit current enrollment evidence. Evidence is stored outside the public static directory.
+- Administrator review uses the FINSIGHT_ADMIN_TOKEN server secret.
+
+Commercial licensing:
+- Organizations and professional service providers submit a quotation request.
+- An administrator must record a signed agreement reference before granting a commercial entitlement.
+- No fixed commercial price is published by the application.
+
+### Configure payment test mode
+
+Copy .env.example to .env and add Razorpay test-mode credentials and a webhook secret. Never commit .env or real credentials.
+
+\`\`\`powershell
+Copy-Item .env.example .env
+\`\`\`
+
+Set a long random FINSIGHT_ADMIN_TOKEN. For local HTTP development, FINSIGHT_COOKIE_SECURE=false; for an HTTPS deployment, set it to true. Keep the licensing SQLite database and student evidence directories private and outside the static web root.
+
+Start the app as usual and visit http://127.0.0.1:8000/account. Configure the Razorpay webhook endpoint as:
+
+\`\`\`text
+https://YOUR-HTTPS-HOST/api/billing/webhook
+\`\`\`
+
+Subscribe to the subscription lifecycle events, including subscription.charged, subscription.pending, subscription.halted, subscription.cancelled, and subscription.completed. The webhook secret must match RAZORPAY_WEBHOOK_SECRET.
+
+### Important deployment limitations
+
+- Live Razorpay keys are blocked unless FINSIGHT_ALLOW_LIVE_PAYMENTS=true is explicitly set after test validation.
+- The code does not include a production admin dashboard, email delivery, automated student-document deletion schedule, password-reset flow, account MFA, or a formal tax invoice system.
+- Configure HTTPS, secure cookies, backups, database access controls, rate limiting, monitoring, retention/deletion procedures, and incident response before public deployment.
+- Student evidence is sensitive personal information. Restrict administrator access and establish a documented retention schedule.
+- Razorpay account approval, subscription product availability, card mandate authentication, and recurring-payment compliance must be confirmed in the merchant dashboard.
+- A public source repository cannot technically prevent users from running a copy of the source. Backend entitlement checks protect the hosted service, not every redistributed local copy.
+- The application does not store card numbers or CVV; payment credentials are handled by Razorpay.
+
+Run tests with:
+
+\`\`\`powershell
+.\\.venv\\Scripts\\python.exe -m unittest discover -s tests -v
+\`\`\`
