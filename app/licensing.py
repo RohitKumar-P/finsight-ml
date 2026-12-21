@@ -46,7 +46,7 @@ def init_licensing_db() -> None:
         CREATE TABLE IF NOT EXISTS payments(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,subscription_id TEXT,provider_payment_id TEXT UNIQUE,amount INTEGER,currency TEXT,status TEXT NOT NULL,created_at INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS webhook_events(event_id TEXT PRIMARY KEY,event_type TEXT NOT NULL,received_at INTEGER NOT NULL,payload TEXT NOT NULL,processed INTEGER NOT NULL DEFAULT 0);
         CREATE TABLE IF NOT EXISTS student_verifications(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,institution TEXT NOT NULL,institution_email TEXT,evidence_path TEXT,status TEXT NOT NULL,reviewer_note TEXT,submitted_at INTEGER NOT NULL,reviewed_at INTEGER);
-        CREATE TABLE IF NOT EXISTS commercial_requests(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,organization TEXT NOT NULL,contact_email TEXT NOT NULL,intended_use TEXT NOT NULL,estimated_users INTEGER,status TEXT NOT NULL,created_at INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS commercial_requests(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,organization TEXT NOT NULL,contact_email TEXT NOT NULL,intended_use TEXT NOT NULL,estimated_users INTEGER,status TEXT NOT NULL,agreement_reference TEXT,fee_amount_paise INTEGER,created_at INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS provider_plans(plan_key TEXT PRIMARY KEY,provider_plan_id TEXT NOT NULL,created_at INTEGER NOT NULL);
         """)
 
@@ -324,6 +324,13 @@ async def student_apply(institution: str = Form(...), institution_email: str | N
     evidence_id = str(uuid.uuid4())
     extension = ".pdf" if filename.endswith(".pdf") else (".png" if filename.endswith(".png") else ".jpg")
     stored = PRIVATE_UPLOAD_DIR / (evidence_id + extension)
+    valid_content = (
+        (extension == ".pdf" and data.startswith(b"%PDF-"))
+        or (extension == ".png" and data.startswith(b"\x89PNG\r\n\x1a\n"))
+        or (extension == ".jpg" and data.startswith(b"\xff\xd8\xff"))
+    )
+    if not valid_content:
+        raise HTTPException(status_code=400, detail="The file content does not match its declared PDF, PNG or JPEG type.")
     stored.write_bytes(data)
     with _db() as db:
         pending = db.execute("SELECT 1 FROM student_verifications WHERE user_id=? AND status='pending'", (user["id"],)).fetchone()
@@ -364,16 +371,20 @@ def commercial_request(body: CommercialBody, user: dict[str, Any] = Depends(curr
 
 
 @router.post("/admin/commercial/{request_id}/grant")
-def grant_commercial_license(request_id: str, duration_days: int = 365, x_admin_token: str | None = Header(default=None)):
+def grant_commercial_license(request_id: str, agreement_reference: str, duration_days: int = 365, fee_amount_paise: int = 0, x_admin_token: str | None = Header(default=None)):
     _require_admin(x_admin_token)
     if duration_days < 1 or duration_days > 3650:
         raise HTTPException(status_code=400, detail="duration_days must be between 1 and 3650.")
+    if not agreement_reference.strip() or len(agreement_reference) > 200:
+        raise HTTPException(status_code=400, detail="A signed commercial agreement reference is required.")
+    if fee_amount_paise < 0:
+        raise HTTPException(status_code=400, detail="fee_amount_paise cannot be negative.")
     now = _now()
     with _db() as db:
         item = db.execute("SELECT * FROM commercial_requests WHERE id=?", (request_id,)).fetchone()
         if not item:
             raise HTTPException(status_code=404, detail="Commercial request not found.")
-        db.execute("UPDATE commercial_requests SET status='approved' WHERE id=?", (request_id,))
+        db.execute("UPDATE commercial_requests SET status='approved',agreement_reference=?,fee_amount_paise=? WHERE id=?", (agreement_reference.strip(), fee_amount_paise, request_id))
         db.execute("INSERT INTO licenses(id,user_id,kind,status,starts_at,expires_at,source_id,created_at) VALUES(?,?,'commercial','active',?,?,?,?)", (str(uuid.uuid4()), item["user_id"], now, now + duration_days * 86400, request_id, now))
     return {"request_id": request_id, "status": "commercial_license_active", "expires_at": now + duration_days * 86400}
 
@@ -391,7 +402,8 @@ def cancel_subscription(user: dict[str, Any] = Depends(current_user)):
         ).fetchone()
     if not sub:
         raise HTTPException(status_code=404, detail="No cancellable subscription was found.")
-    result = _razorpay_request("POST", "/subscriptions/" + sub["provider_subscription_id"] + "/cancel", {"cancel_at_cycle_end": 1})
+    cancel_at_cycle_end = 1 if sub["paid_through"] and int(sub["paid_through"]) > _now() else 0
+    result = _razorpay_request("POST", "/subscriptions/" + sub["provider_subscription_id"] + "/cancel", {"cancel_at_cycle_end": cancel_at_cycle_end})
     with _db() as db:
         db.execute("UPDATE subscriptions SET status='cancel_requested',updated_at=? WHERE id=?", (_now(), sub["id"]))
     return {"status": "cancellation_requested", "provider_status": result.get("status")}
