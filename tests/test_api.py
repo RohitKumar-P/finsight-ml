@@ -3,6 +3,7 @@ import json
 import unittest
 
 from app.main import app
+from app.licensing import require_license
 
 
 class ASGITestClient:
@@ -62,7 +63,12 @@ class ASGITestClient:
 class ApiHTTPTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        app.dependency_overrides[require_license] = lambda: {"id": "test-user", "license": {"kind": "test"}}
         cls.client = ASGITestClient(app)
+
+    @classmethod
+    def tearDownClass(cls):
+        app.dependency_overrides.pop(require_license, None)
 
     def test_health_http_endpoint(self):
         status, body = asyncio.run(
