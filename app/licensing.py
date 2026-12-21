@@ -292,7 +292,7 @@ def verify_checkout(body: VerifyCheckoutBody, user: dict[str, Any] = Depends(cur
         db.execute("UPDATE subscriptions SET status='authenticated',updated_at=? WHERE id=?", (now, sub["id"]))
         if int(sub["trial_days"]) > 0:
             db.execute("INSERT INTO licenses(id,user_id,kind,status,starts_at,expires_at,source_id,created_at) VALUES(?,?,'individual_trial','active',?,?,?,?)", (str(uuid.uuid4()), user["id"], now, trial_end, sub["id"], now))
-        db.execute("INSERT OR IGNORE INTO payments(id,user_id,subscription_id,provider_payment_id,amount,currency,status,created_at) VALUES(?,?,?,?,?,'INR','authorised',?)", (str(uuid.uuid4()), user["id"], sub["id"], body.razorpay_payment_id, 0, now))
+        db.execute("INSERT OR IGNORE INTO payments(id,user_id,subscription_id,provider_payment_id,amount,currency,status,created_at) VALUES(?,?,?,?,?,'INR','authorised',?)", (str(uuid.uuid4()), user["id"], sub["id"], body.razorpay_payment_id, None, now))
     return {"status": "trial_active" if int(sub["trial_days"]) else "authorisation_verified_waiting_for_first_charge", "trial_expires_at": trial_end if int(sub["trial_days"]) else None}
 
 
@@ -430,8 +430,8 @@ def grant_commercial_license(request_id: str, agreement_reference: str, payment_
     now = _now()
     with _db() as db:
         item = db.execute("SELECT * FROM commercial_requests WHERE id=?", (request_id,)).fetchone()
-        if not item:
-            raise HTTPException(status_code=404, detail="Commercial request not found.")
+        if not item or item["status"] != "pending":
+            raise HTTPException(status_code=404, detail="Pending commercial request not found.")
         db.execute("UPDATE commercial_requests SET status='approved',agreement_reference=?,fee_amount_paise=?,payment_reference=? WHERE id=?", (agreement_reference.strip(), fee_amount_paise, payment_reference.strip(), request_id))
         db.execute("INSERT INTO licenses(id,user_id,kind,status,starts_at,expires_at,source_id,created_at) VALUES(?,?,'commercial','active',?,?,?,?)", (str(uuid.uuid4()), item["user_id"], now, now + duration_days * 86400, request_id, now))
     return {"request_id": request_id, "status": "commercial_license_active", "expires_at": now + duration_days * 86400}
