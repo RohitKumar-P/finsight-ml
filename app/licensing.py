@@ -57,7 +57,7 @@ def init_licensing_db() -> None:
         CREATE TABLE IF NOT EXISTS payments(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,subscription_id TEXT,provider_payment_id TEXT UNIQUE,amount INTEGER,currency TEXT,status TEXT NOT NULL,created_at INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS webhook_events(event_id TEXT PRIMARY KEY,event_type TEXT NOT NULL,received_at INTEGER NOT NULL,payload TEXT NOT NULL,processed INTEGER NOT NULL DEFAULT 0);
         CREATE TABLE IF NOT EXISTS student_verifications(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,institution TEXT NOT NULL,institution_email TEXT,evidence_path TEXT,status TEXT NOT NULL,reviewer_note TEXT,submitted_at INTEGER NOT NULL,reviewed_at INTEGER);
-        CREATE TABLE IF NOT EXISTS commercial_requests(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,organization TEXT NOT NULL,contact_email TEXT NOT NULL,intended_use TEXT NOT NULL,estimated_users INTEGER,status TEXT NOT NULL,agreement_reference TEXT,fee_amount_paise INTEGER,created_at INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS commercial_requests(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,organization TEXT NOT NULL,contact_email TEXT NOT NULL,intended_use TEXT NOT NULL,estimated_users INTEGER,status TEXT NOT NULL,agreement_reference TEXT,fee_amount_paise INTEGER,payment_reference TEXT,created_at INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS provider_plans(plan_key TEXT PRIMARY KEY,provider_plan_id TEXT NOT NULL,created_at INTEGER NOT NULL);
         """)
 
@@ -91,7 +91,7 @@ def _verify_password(password: str, encoded: str) -> bool:
 
 
 def _session_cookie_settings() -> dict[str, Any]:
-    return {"httponly": True, "secure": os.getenv("FINSIGHT_COOKIE_SECURE", "false").lower() == "true", "samesite": "strict", "path": "/", "max_age": 60 * 60 * 24 * 30}
+    return {"httponly": True, "secure": os.getenv("FINSIGHT_COOKIE_SECURE", "true").lower() == "true", "samesite": "strict", "path": "/", "max_age": 60 * 60 * 24 * 30}
 
 
 def _new_session(db: sqlite3.Connection, user_id: str) -> str:
@@ -344,6 +344,10 @@ async def student_apply(institution: str = Form(...), institution_email: str | N
         raise HTTPException(status_code=413, detail="Student evidence must be 5 MB or smaller.")
     if not data:
         raise HTTPException(status_code=400, detail="The uploaded document is empty.")
+    with _db() as db:
+        active_student = db.execute("SELECT 1 FROM licenses WHERE user_id=? AND kind='student_sponsored' AND status='active' AND expires_at>? LIMIT 1", (user["id"], _now())).fetchone()
+        if active_student:
+            raise HTTPException(status_code=409, detail="You already have an active four-year student license.")
     PRIVATE_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
     evidence_id = str(uuid.uuid4())
     extension = ".pdf" if filename.endswith(".pdf") else (".png" if filename.endswith(".png") else ".jpg")
@@ -395,20 +399,22 @@ def commercial_request(body: CommercialBody, user: dict[str, Any] = Depends(curr
 
 
 @router.post("/admin/commercial/{request_id}/grant")
-def grant_commercial_license(request_id: str, agreement_reference: str, duration_days: int = 365, fee_amount_paise: int = 0, x_admin_token: str | None = Header(default=None)):
+def grant_commercial_license(request_id: str, agreement_reference: str, payment_reference: str, duration_days: int = 365, fee_amount_paise: int = 0, x_admin_token: str | None = Header(default=None)):
     _require_admin(x_admin_token)
     if duration_days < 1 or duration_days > 3650:
         raise HTTPException(status_code=400, detail="duration_days must be between 1 and 3650.")
     if not agreement_reference.strip() or len(agreement_reference) > 200:
         raise HTTPException(status_code=400, detail="A signed commercial agreement reference is required.")
-    if fee_amount_paise < 0:
-        raise HTTPException(status_code=400, detail="fee_amount_paise cannot be negative.")
+    if not payment_reference.strip() or len(payment_reference) > 200:
+        raise HTTPException(status_code=400, detail="A verified commercial payment reference is required.")
+    if fee_amount_paise <= 0:
+        raise HTTPException(status_code=400, detail="A positive commercial fee amount is required.")
     now = _now()
     with _db() as db:
         item = db.execute("SELECT * FROM commercial_requests WHERE id=?", (request_id,)).fetchone()
         if not item:
             raise HTTPException(status_code=404, detail="Commercial request not found.")
-        db.execute("UPDATE commercial_requests SET status='approved',agreement_reference=?,fee_amount_paise=? WHERE id=?", (agreement_reference.strip(), fee_amount_paise, request_id))
+        db.execute("UPDATE commercial_requests SET status='approved',agreement_reference=?,fee_amount_paise=?,payment_reference=? WHERE id=?", (agreement_reference.strip(), fee_amount_paise, payment_reference.strip(), request_id))
         db.execute("INSERT INTO licenses(id,user_id,kind,status,starts_at,expires_at,source_id,created_at) VALUES(?,?,'commercial','active',?,?,?,?)", (str(uuid.uuid4()), item["user_id"], now, now + duration_days * 86400, request_id, now))
     return {"request_id": request_id, "status": "commercial_license_active", "expires_at": now + duration_days * 86400}
 
