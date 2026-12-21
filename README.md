@@ -211,6 +211,8 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the system architecture and data flow
 
 The licensing implementation is being introduced on the feature/licensing-payments branch. It is not enabled on master unless and until this work is reviewed and merged.
 
+Related drafts: [Billing Terms](BILLING_TERMS.md) and [Account and Billing Privacy Addendum](ACCOUNT_BILLING_PRIVACY_ADDENDUM.md).
+
 Proposed individual plans:
 - Individual Monthly: INR 100 per month, with a seven-day trial.
 - Individual Annual: INR 999 per year, with a seven-day trial.
