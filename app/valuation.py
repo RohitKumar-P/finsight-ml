@@ -201,46 +201,44 @@ def monte_carlo_dcf(
     spread_log_sigma = 0.20
     base_spread = wacc - growth
 
+    # Draw shocks in batches and value all scenarios with NumPy. This avoids
+    # thousands of Python-level calls to dcf_valuation while preserving the
+    # same scenario assumptions and a deterministic seed.
     rng = np.random.default_rng(seed)
-    values = []
+    business_shocks = rng.normal(size=simulations)
+    spread_shocks = rng.normal(size=simulations)
+    annual_shocks = rng.normal(size=(simulations, len(cash_flows)))
 
-    for _ in range(simulations):
-        business_shock = rng.normal()
-        spread_shock = rng.normal()
+    simulated_growth = np.maximum(
+        growth + growth_sigma * business_shocks,
+        -0.95,
+    )
+    simulated_spread = base_spread * np.exp(
+        spread_log_sigma * spread_shocks
+        - 0.5 * spread_log_sigma ** 2
+    )
+    simulated_wacc = simulated_growth + simulated_spread
 
-        simulated_growth = max(
-            growth + growth_sigma * business_shock,
-            -0.95,
-        )
-        simulated_spread = base_spread * np.exp(
-            spread_log_sigma * spread_shock
-            - 0.5 * spread_log_sigma ** 2
-        )
-        simulated_wacc = simulated_growth + simulated_spread
+    shared_component = (
+        shared_sigma * business_shocks
+        - 0.5 * shared_sigma ** 2
+    )
+    cash_flow_array = np.asarray(cash_flows, dtype=float)
+    simulated_flows = cash_flow_array[None, :] * np.exp(
+        shared_component[:, None]
+        + annual_sigma * annual_shocks
+        - 0.5 * annual_sigma ** 2
+    )
 
-        shared_component = (
-            shared_sigma * business_shock
-            - 0.5 * shared_sigma ** 2
-        )
-        annual_shocks = rng.normal(size=len(cash_flows))
-
-        simulated_flows = [
-            cf * float(np.exp(
-                shared_component
-                + annual_sigma * annual_shocks[i]
-                - 0.5 * annual_sigma ** 2
-            ))
-            for i, cf in enumerate(cash_flows)
-        ]
-
-        result = dcf_valuation(
-            simulated_flows,
-            simulated_wacc,
-            simulated_growth,
-        )
-        values.append(result["enterprise_value"])
-
-    array = np.asarray(values, dtype=float)
+    periods = np.arange(1, len(cash_flows) + 1, dtype=float)
+    discount_factors = np.power(1.0 + simulated_wacc[:, None], periods)
+    pv_explicit = np.sum(simulated_flows / discount_factors, axis=1)
+    terminal_values = (
+        simulated_flows[:, -1] * (1.0 + simulated_growth)
+        / (simulated_wacc - simulated_growth)
+    )
+    pv_terminal = terminal_values / discount_factors[:, -1]
+    array = pv_explicit + pv_terminal
 
     if not np.all(np.isfinite(array)):
         raise ValueError("Monte Carlo produced non-finite valuations")

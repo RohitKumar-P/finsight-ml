@@ -1,8 +1,6 @@
 from __future__ import annotations
 
 import io
-import time
-from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Literal
 
 import numpy as np
@@ -81,13 +79,13 @@ def run_analysis(request: AnalysisRequest) -> dict[str, Any]:
         "nwc_ratio": (years, ratio([r.nwc for r in rows], revenue), a.forecast_years, "NWC / revenue"),
     }
 
-    # Independent forecasting jobs execute concurrently.
-    with ThreadPoolExecutor(max_workers=len(jobs)) as executor:
-        futures = {
-            name: executor.submit(forecast_series, *args)
-            for name, args in jobs.items()
-        }
-        series = {name: future.result() for name, future in futures.items()}
+    # These short NumPy workloads are cheaper to run directly than to
+    # create a new thread pool for every API request. Sequential execution
+    # also avoids multiplying worker threads under concurrent web traffic.
+    series = {
+        name: forecast_series(*args)
+        for name, args in jobs.items()
+    }
 
 
     forecast = []
@@ -135,20 +133,13 @@ def run_analysis(request: AnalysisRequest) -> dict[str, Any]:
         })
         previous_nwc = row.nwc
 
-    # DCF, sensitivity and Monte Carlo are independent after forecasting.
-    with ThreadPoolExecutor(max_workers=3) as executor:
-        dcf_future = executor.submit(
-            dcf_valuation, ufcf, a.wacc, a.terminal_growth, a.debt, a.cash
-        )
-        sensitivity_future = executor.submit(
-            sensitivity_grid, ufcf, a.wacc, a.terminal_growth
-        )
-        monte_carlo_future = executor.submit(
-            monte_carlo_dcf, ufcf, a.wacc, a.terminal_growth
-        )
-        company_value = dcf_future.result()
-        sensitivity = sensitivity_future.result()
-        monte_carlo = monte_carlo_future.result()
+    # Keep per-request execution bounded: the sensitivity grid is tiny and
+    # Monte Carlo is vectorized, so per-request thread pools add overhead.
+    company_value = dcf_valuation(
+        ufcf, a.wacc, a.terminal_growth, a.debt, a.cash
+    )
+    sensitivity = sensitivity_grid(ufcf, a.wacc, a.terminal_growth)
+    monte_carlo = monte_carlo_dcf(ufcf, a.wacc, a.terminal_growth)
 
     company_value["currency_unit"] = f"{a.reporting_currency} {a.financial_units}"
 
@@ -277,14 +268,19 @@ def export_excel(payload: AnalysisRequest):
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+
+
 @app.post("/api/preview-file")
 async def preview_file(file: UploadFile = File(...)):
     name = (file.filename or "").lower()
-    content = await file.read()
     try:
+        content = await file.read(MAX_UPLOAD_BYTES + 1)
+        if len(content) > MAX_UPLOAD_BYTES:
+            raise ValueError("File exceeds the 10 MB upload limit.")
         if name.endswith(".csv"):
             df = pd.read_csv(io.BytesIO(content))
-        elif name.endswith(".xlsx") or name.endswith(".xls"):
+        elif name.endswith(".xlsx"):
             df = pd.read_excel(io.BytesIO(content))
         else:
             raise ValueError("Upload a CSV or Excel workbook (.xlsx).")
