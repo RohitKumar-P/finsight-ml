@@ -53,7 +53,7 @@ def init_licensing_db() -> None:
         CREATE TABLE IF NOT EXISTS legal_acceptances(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,terms_version TEXT NOT NULL,billing_terms_version TEXT NOT NULL,accepted_at INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS licenses(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,kind TEXT NOT NULL,status TEXT NOT NULL,starts_at INTEGER NOT NULL,expires_at INTEGER NOT NULL,source_id TEXT,created_at INTEGER NOT NULL);
         CREATE INDEX IF NOT EXISTS idx_licenses_user ON licenses(user_id,status,expires_at);
-        CREATE TABLE IF NOT EXISTS subscriptions(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,plan_key TEXT NOT NULL,provider_subscription_id TEXT UNIQUE NOT NULL,provider_plan_id TEXT,status TEXT NOT NULL,paid_through INTEGER,created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS subscriptions(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,plan_key TEXT NOT NULL,provider_subscription_id TEXT UNIQUE NOT NULL,provider_plan_id TEXT,status TEXT NOT NULL,paid_through INTEGER,trial_days INTEGER NOT NULL DEFAULT 7,created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS payments(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,subscription_id TEXT,provider_payment_id TEXT UNIQUE,amount INTEGER,currency TEXT,status TEXT NOT NULL,created_at INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS webhook_events(event_id TEXT PRIMARY KEY,event_type TEXT NOT NULL,received_at INTEGER NOT NULL,payload TEXT NOT NULL,processed INTEGER NOT NULL DEFAULT 0);
         CREATE TABLE IF NOT EXISTS student_verifications(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,institution TEXT NOT NULL,institution_email TEXT,evidence_path TEXT,status TEXT NOT NULL,reviewer_note TEXT,submitted_at INTEGER NOT NULL,reviewed_at INTEGER);
@@ -257,15 +257,18 @@ def create_subscription(body: CheckoutBody, user: dict[str, Any] = Depends(curre
         existing = db.execute("SELECT id FROM subscriptions WHERE user_id=? AND status IN ('created','authenticated','active','pending')", (user["id"],)).fetchone()
         if existing:
             raise HTTPException(status_code=409, detail="You already have a subscription in progress or active.")
+    with _db() as db:
+        prior_trial = db.execute("SELECT 1 FROM licenses WHERE user_id=? AND kind IN ('individual_trial','individual_paid') LIMIT 1", (user['id'],)).fetchone()
+    trial_days = 0 if prior_trial else TRIAL_DAYS
     provider_plan_id = _provider_plan(body.plan)
-    start_at = _now() + TRIAL_DAYS * 86400
+    start_at = _now() + trial_days * 86400
     plan = PLANS[body.plan]
     created = _razorpay_request("POST", "/subscriptions", {"plan_id": provider_plan_id, "total_count": plan["total_count"], "quantity": 1, "customer_notify": True, "start_at": start_at, "notes": {"finsight_user_id": user["id"], "finsight_plan": body.plan}})
     local_id = str(uuid.uuid4())
     with _db() as db:
-        db.execute("INSERT INTO subscriptions(id,user_id,plan_key,provider_subscription_id,provider_plan_id,status,created_at,updated_at) VALUES(?,?,?,?,?,'created',?,?)", (local_id, user["id"], body.plan, created["id"], provider_plan_id, _now(), _now()))
+        db.execute("INSERT INTO subscriptions(id,user_id,plan_key,provider_subscription_id,provider_plan_id,status,trial_days,created_at,updated_at) VALUES(?,?,?,?,?,'created',?,?,?)", (local_id, user["id"], body.plan, created["id"], provider_plan_id, trial_days, _now(), _now()))
     key_id, _ = _razorpay_credentials()
-    return {"subscription_id": created["id"], "key_id": key_id, "name": "FinSight ML", "description": plan["label"] + " - 7 day free trial", "amount_paise": plan["amount"], "trial_days": TRIAL_DAYS}
+    return {"subscription_id": created["id"], "key_id": key_id, "name": "FinSight ML", "description": plan["label"] + (" - 7 day free trial" if trial_days else " - subscription"), "amount_paise": plan["amount"], "trial_days": trial_days}
 
 
 @router.post("/billing/verify")
@@ -274,17 +277,21 @@ def verify_checkout(body: VerifyCheckoutBody, user: dict[str, Any] = Depends(cur
         sub = db.execute("SELECT * FROM subscriptions WHERE provider_subscription_id=? AND user_id=?", (body.razorpay_subscription_id, user["id"])).fetchone()
     if not sub:
         raise HTTPException(status_code=404, detail="Subscription not found.")
+    if sub["status"] != "created":
+        raise HTTPException(status_code=409, detail="This subscription authorisation has already been processed.")
     _, secret = _razorpay_credentials()
     message = (body.razorpay_payment_id + "|" + body.razorpay_subscription_id).encode()
     expected = hmac.new(secret.encode(), message, hashlib.sha256).hexdigest()
     if not hmac.compare_digest(expected, body.razorpay_signature):
         raise HTTPException(status_code=400, detail="Payment authorisation signature is invalid.")
-    now, trial_end = _now(), _now() + TRIAL_DAYS * 86400
+    now = _now()
+    trial_end = now + int(sub["trial_days"]) * 86400
     with _db() as db:
         db.execute("UPDATE subscriptions SET status='authenticated',updated_at=? WHERE id=?", (now, sub["id"]))
-        db.execute("INSERT INTO licenses(id,user_id,kind,status,starts_at,expires_at,source_id,created_at) VALUES(?,?,'individual_trial','active',?,?,?,?)", (str(uuid.uuid4()), user["id"], now, trial_end, sub["id"], now))
+        if int(sub["trial_days"]) > 0:
+            db.execute("INSERT INTO licenses(id,user_id,kind,status,starts_at,expires_at,source_id,created_at) VALUES(?,?,'individual_trial','active',?,?,?,?)", (str(uuid.uuid4()), user["id"], now, trial_end, sub["id"], now))
         db.execute("INSERT OR IGNORE INTO payments(id,user_id,subscription_id,provider_payment_id,amount,currency,status,created_at) VALUES(?,?,?,?,?,'INR','authorised',?)", (str(uuid.uuid4()), user["id"], sub["id"], body.razorpay_payment_id, 0, now))
-    return {"status": "trial_active", "trial_expires_at": trial_end}
+    return {"status": "trial_active" if int(sub["trial_days"]) else "authorisation_verified_waiting_for_first_charge", "trial_expires_at": trial_end if int(sub["trial_days"]) else None}
 
 
 def _grant_paid_license(db: sqlite3.Connection, user_id: str, subscription_row: sqlite3.Row, paid_through: int) -> None:
