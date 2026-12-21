@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FinSight ML - Account and Licensing</title>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#090b10;--panel:#111722;--line:#283243;--text:#eef2f7;--muted:#9aa7b8;--accent:#dce6ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% -10%,#1b2638 0,transparent 35%),var(--bg);color:var(--text);font:14px/1.55 Inter,Segoe UI,Arial,sans-serif}.wrap{max-width:1080px;margin:0 auto;padding:40px 20px 70px}.brand{font-size:25px;font-weight:750;letter-spacing:-.7px}.muted,.note{color:var(--muted)}.hero{margin:26px 0 28px}.hero h1{font-size:34px;letter-spacing:-1px;margin:0 0 8px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.panel{background:linear-gradient(145deg,#151c28,#10151e);border:1px solid var(--line);border-radius:15px;padding:20px}.panel h2{margin:0 0 8px;font-size:17px}.price{font-size:27px;font-weight:750;margin:15px 0}.price small{font-size:13px;color:var(--muted);font-weight:400}.field{display:grid;gap:6px;margin:12px 0}.field label{font-size:12px;color:#bdc7d5}.field input,.field textarea{width:100%;padding:10px 11px;border:1px solid #354154;border-radius:8px;background:#090e16;color:var(--text);font:inherit}.field textarea{min-height:100px;resize:vertical}.btn{background:var(--accent);color:#101722;border:0;border-radius:8px;padding:11px 14px;font-weight:700;cursor:pointer}.btn.secondary{background:#202b3b;color:var(--text);border:1px solid #3a4658}.btn:disabled{opacity:.5;cursor:not-allowed}.actions{display:flex;gap:8px;flex-wrap:wrap}.section{margin-top:18px}.status{margin:14px 0;padding:11px 13px;border:1px solid var(--line);border-radius:9px;color:var(--muted);white-space:pre-wrap}.hidden{display:none}.auth{max-width:520px;margin:0 auto}.tabs{display:flex;gap:8px;margin-bottom:14px}.fine{font-size:11px;color:var(--muted);margin-top:12px}.badge{font-size:11px;color:#b9c8e4;border:1px solid #34435a;padding:4px 8px;border-radius:20px}@media(max-width:800px){.grid{grid-template-columns:1fr}.hero h1{font-size:28px}}
+</style>
+</head>
+<body><main class="wrap">
+  <div class="brand">FinSight ML</div>
+  <section class="hero"><h1>Financial clarity, with the right license.</h1><p class="muted">Sign in or create an account to start your trial, apply for a sponsored student license, or request commercial terms.</p></section>
+  <section id="auth" class="panel auth">
+    <div class="tabs"><button class="btn" id="showRegister">Create account</button><button class="btn secondary" id="showLogin">Sign in</button></div>
+    <form id="authForm">
+      <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="email" required maxlength="254"></div>
+      <div class="field"><label for="password">Password (minimum 12 characters)</label><input id="password" type="password" autocomplete="new-password" minlength="12" required maxlength="128"></div>
+      <button class="btn" id="authSubmit" type="submit">Create account</button>
+    </form>
+    <p class="fine">Use a unique password. Account credentials are stored as salted password hashes; never share your password.</p>
+  </section>
+  <section id="workspace" class="hidden">
+    <div class="status" id="accountStatus">Signed in.</div>
+    <div class="grid">
+      <article class="panel"><span class="badge">7-day trial</span><h2>Individual</h2><div class="price">₹100 <small>/ month</small></div><p class="muted">Personal research, portfolio analysis, valuation and learning.</p><button class="btn subscribe" data-plan="individual_monthly">Start monthly trial</button><div class="price">₹999 <small>/ year</small></div><button class="btn secondary subscribe" data-plan="individual_annual">Start annual trial</button><p class="fine">Payment method authorisation is required. First recurring charge is scheduled after the seven-day trial.</p></article>
+      <article class="panel"><span class="badge">Sponsored</span><h2>Student</h2><div class="price">₹0 <small>/ 4 years</small></div><p class="muted">Free four-year license for selected, verified students. Approval is manual and subject to sponsorship availability.</p><form id="studentForm"><div class="field"><label>Institution</label><input name="institution" required minlength="2" maxlength="200"></div><div class="field"><label>Institution email (optional)</label><input name="institution_email" type="email"></div><div class="field"><label>Current student ID or enrollment proof (PDF/JPG/PNG, max 5 MB)</label><input name="evidence" type="file" accept=".pdf,.jpg,.jpeg,.png" required></div><button class="btn" type="submit">Submit verification</button></form><p class="fine">Only submit evidence you are authorised to share. Avoid Aadhaar or unrelated identity documents.</p></article>
+      <article class="panel"><span class="badge">Custom quotation</span><h2>Commercial</h2><div class="price">Let's discuss</div><p class="muted">For organizations, paid client services, hosted access and redistribution.</p><form id="commercialForm"><div class="field"><label>Organization</label><input name="organization" required maxlength="200"></div><div class="field"><label>Contact email</label><input name="contact_email" type="email" required></div><div class="field"><label>Intended use and deployment scope</label><textarea name="intended_use" required minlength="20" maxlength="4000"></textarea></div><div class="field"><label>Estimated users</label><input name="estimated_users" type="number" min="1" max="100000"></div><button class="btn" type="submit">Request quotation</button></form></article>
+    </div>
+    <div class="actions section"><button class="btn secondary" id="openApp">Open FinSight ML</button><button class="btn secondary" id="logout">Sign out</button></div>
+    <p class="fine">Commercial access is activated only after a written agreement and administrator approval. Student evidence is stored outside the public static directory for manual review.</p>
+  </section>
+  <div id="status" class="status" role="status">Create an account or sign in to continue.</div>
+  <p class="fine">Payments are processed by Razorpay. FinSight ML does not store card details. Prices are in INR and exclude any applicable taxes unless stated otherwise. Review the Terms of Use and Privacy Policy before proceeding.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);let registering=true;
+function message(text){$('status').textContent=text}
+function showMode(mode){registering=mode;$('authSubmit').textContent=mode?'Create account':'Sign in';$('password').autocomplete=mode?'new-password':'current-password';$('showRegister').className=mode?'btn':'btn secondary';$('showLogin').className=mode?'btn secondary':'btn'}
+$('showRegister').onclick=()=>showMode(true);$('showLogin').onclick=()=>showMode(false);
+async function api(path,options={}){const response=await fetch(path,{credentials:'same-origin',...options});const data=await response.json().catch(()=>({detail:'Unexpected server response'}));if(!response.ok)throw new Error(data.detail||'Request failed');return data}
+function showWorkspace(user){$('auth').classList.add('hidden');$('workspace').classList.remove('hidden');$('accountStatus').textContent='Signed in as '+user.email}
+$('authForm').onsubmit=async e=>{e.preventDefault();try{const data=await api(registering?'/api/auth/register':'/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value,password:$('password').value})});showWorkspace(data);message('Account ready. Select a license option below.')}catch(err){message(err.message)}};
+document.querySelectorAll('.subscribe').forEach(button=>button.onclick=async()=>{try{button.disabled=true;message('Creating secure subscription...');const data=await api('/api/billing/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({plan:button.dataset.plan})});if(!window.Razorpay)throw new Error('Razorpay Checkout did not load. Check your connection and retry.');const checkout=new Razorpay({key:data.key_id,subscription_id:data.subscription_id,name:data.name,description:data.description,handler:async result=>{try{await api('/api/billing/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({razorpay_subscription_id:data.subscription_id,razorpay_payment_id:result.razorpay_payment_id,razorpay_signature:result.razorpay_signature})});message('Payment authorisation verified. Your seven-day trial is active.');$('accountStatus').textContent='Individual trial active';}catch(err){message('Could not verify authorisation: '+err.message)}},modal:{ondismiss:()=>message('Checkout closed. No trial was activated unless authorisation was completed.')}});checkout.open()}catch(err){message(err.message)}finally{button.disabled=false}});
+$('studentForm').onsubmit=async e=>{e.preventDefault();try{const form=new FormData(e.target);const data=await api('/api/student/apply',{method:'POST',body:form});message('Student application submitted. Status: '+data.status+'. Your license activates only after approval.')}catch(err){message(err.message)}};
+$('commercialForm').onsubmit=async e=>{e.preventDefault();try{const form=new FormData(e.target);const payload=Object.fromEntries(form.entries());payload.estimated_users=payload.estimated_users?Number(payload.estimated_users):null;const data=await api('/api/commercial/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});message('Quotation request received. Reference: '+data.request_id+'. No license is active until a written agreement is approved.')}catch(err){message(err.message)}};
+$('logout').onclick=async()=>{try{await api('/api/auth/logout',{method:'POST'});location.reload()}catch(err){message(err.message)}};
+$('openApp').onclick=()=>location.href='/';
+(async()=>{try{const data=await api('/api/auth/me');showWorkspace(data.user);if(data.license)$('accountStatus').textContent='Signed in as '+data.user.email+' - '+data.license.kind+' ('+data.license.status+')'}catch(_){}})();
+</script></body></html>
