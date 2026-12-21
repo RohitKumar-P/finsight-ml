@@ -1,0 +1,49 @@
+FinSight ML Source-Available License v1.0
+Copyright (c) 2026 Rohit Kumar
+
+All rights reserved except for the limited permissions expressly granted below.
+
+1. Definitions
+"Software" means FinSight ML source code, documentation, and associated materials in this repository that are owned by the copyright holder. "Individual User" means a natural person using the Software independently, not on behalf of an organization or to provide paid services to third parties. "Organization" includes a company, partnership, institution, fund, government body, nonprofit, or other organized entity.
+
+2. Source inspection
+You may view and inspect the Software through this public repository and GitHub's platform functionality. This does not by itself grant permission to copy, download, modify, deploy, or redistribute the Software outside the permissions below. GitHub's own Terms of Service govern use of GitHub's platform and public repository features.
+
+3. Individual-use permission
+The copyright holder grants each Individual User a limited, worldwide, non-exclusive, non-transferable permission to download, install, run, and modify the Software solely for that individual's own personal use, research, learning, and analysis.
+
+An Individual User may use the Software to research, value, monitor, or make decisions concerning their own investments, assets, business interests, or projects. Investment returns, realized gains, ownership of a profitable business, or other money earned from the individual's own activities do not by themselves turn that use into a paid commercial service and do not create a royalty, revenue share, or payment obligation.
+
+This permission does not authorize use by or on behalf of an Organization, paid analysis or valuation services to third parties, or operation of a service that gives third parties access to the Software.
+
+4. Uses requiring separate written permission
+Unless the copyright holder grants a separate written license, you may not:
+- use or deploy the Software for an Organization's internal or external operations;
+- provide valuation, forecasting, financial-analysis, or other services to clients or third parties using the Software for compensation;
+- host, sublicense, rent, lease, sell, or otherwise provide the Software or access to it to another person;
+- redistribute, publish, mirror, or distribute copies or modified versions;
+- incorporate the Software into another product or service offered to third parties;
+- remove or alter copyright, license, or attribution notices.
+
+5. Ownership and contributions
+The Software remains the property of its respective copyright holder(s). No ownership is transferred. Contributions are not automatically accepted; contribution terms may be specified separately.
+
+6. Third-party materials
+Components and materials not owned by the copyright holder are governed by their own licenses and notices. This license does not override third-party obligations.
+
+7. No warranty
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, ACCURACY, TITLE, AND NON-INFRINGEMENT. TO THE MAXIMUM EXTENT PERMITTED BY LAW, THE COPYRIGHT HOLDER SHALL NOT BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY ARISING FROM OR IN CONNECTION WITH THE SOFTWARE OR ITS USE.
+
+8. Financial-risk notice
+The Software is an analytical tool, not investment, legal, tax, accounting, or other professional advice. You are responsible for validating inputs, assumptions, calculations, outputs, and decisions. No return, valuation, forecast, or investment outcome is guaranteed.
+
+9. Termination
+Permissions terminate automatically if you materially breach this license. Upon termination, stop using the Software and delete copies in your possession or control, except where retention is required by law. Provisions intended to survive termination remain effective.
+
+10. Separate licenses
+The copyright holder may offer separate written licenses for organizational use, commercial services, redistribution, or integration. No fee, price, or commercial term is established here.
+
+11. Governing law and interpretation
+This is a project-specific source-available license, not an OSI-approved open-source license. It is a draft for publication and should be reviewed by qualified counsel in relevant jurisdictions. If any provision is unenforceable, the remaining provisions continue to the extent permitted by law.
+
+For licensing inquiries, use the repository issue tracker without posting confidential information, or contact the copyright holder through the GitHub profile associated with this project.

@@ -1,4 +1,4 @@
-﻿# FinSight ML
+# FinSight ML
 
 **Financial Forecasting | DCF Valuation | Project Appraisal**
 
@@ -188,12 +188,20 @@ The current project test suite has passed 32 tests in the recorded release valid
 
 FinSight ML is an educational and analytical software project. It is not investment advice, an audit opinion, or a substitute for professional financial, accounting or valuation work.
 
-## License
+## License and usage
 
-No open-source license has been selected yet. All rights remain with the copyright holder unless a license is added to this repository.
+FinSight ML is **source-available**, not an OSI-approved open-source project. See [LICENSE](LICENSE) for permissions and restrictions.
 
+Individuals may use FinSight ML for their own investment research, portfolio analysis, learning, and business interests. Personal investment gains or income do not create a royalty or revenue share. Organizational deployment, paid client services, hosted access, redistribution, and resale require separate written permission. See [COMMERCIAL_LICENSING.md](COMMERCIAL_LICENSING.md).
+
+- [Terms of Use](TERMS_OF_USE.md)
+- [Privacy Policy](PRIVACY_POLICY.md)
+- [Commercial Licensing](COMMERCIAL_LICENSING.md)
+- [Third-Party Notices](THIRD_PARTY_NOTICES.md)
+- [Changelog](CHANGELOG.md)
+
+The current local application does not implement accounts, payments, analytics, telemetry, or automated license enforcement. These documents do not mean billing or usage tracking is operational.
 
 ## Architecture
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the system architecture and data flow.
-
