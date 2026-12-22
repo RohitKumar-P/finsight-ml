@@ -1,4 +1,4 @@
-# FinSight ML â€” Privacy Policy
+# FinSight ML  Privacy Policy
 
 **Version:** 1.0
 **Effective date:** 21 December 2026
