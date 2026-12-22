@@ -1,13 +1,13 @@
 # FinSight ML Terms of Use
 
-**Version:** 1.0
-**Effective date:** 21 December 2026
-**Copyright:** Â© 2026 Rohit Kumar
+**Version:** 1.1  
+**Status:** Project policy draft — legal review pending  
+**Effective date:** 22 December 2026
 
 Read these terms with [LICENSE](LICENSE), [Privacy Policy](PRIVACY_POLICY.md), and [Commercial Licensing](COMMERCIAL_LICENSING.md).
 
 ## 1. Scope and acceptance
-These are published project terms for users who obtain or run the Software. This repository version does not implement account registration, click-to-accept, subscription checkout, or electronic signatures. Publication alone does not establish completion of a separate clickwrap acceptance process. Before offering a hosted or paid service, implement appropriate acceptance and recordkeeping and obtain legal review.
+These are published project terms for users who obtain or run the Software. Publication alone does not establish completion of a separate clickwrap acceptance process. The repository's local release does not provide a complete hosted-service acceptance, subscription checkout, or electronic-signature process. Before offering a hosted or paid service, implement appropriate acceptance and recordkeeping and obtain legal review.
 
 ## 2. Permitted individual use
 Subject to the LICENSE, an individual may use FinSight ML for personal research, education, financial analysis, valuation, forecasting, and decisions concerning their own investments, assets, business interests, or projects.
@@ -21,13 +21,13 @@ You are responsible for having rights to data you upload; checking data quality,
 FinSight ML is an analytical and educational software tool. It does not provide personalized investment advice, brokerage, portfolio management, accounting, audit, legal, or tax services. Outputs are estimates based on user-supplied data and assumptions and may be incomplete, inaccurate, or unsuitable. No outcome is guaranteed. Decisions remain your responsibility.
 
 ## 5. Data and privacy
-The current application is designed to run locally and has no built-in accounts, payment processing, analytics, telemetry, or license-activation service. See [PRIVACY_POLICY.md](PRIVACY_POLICY.md). Operators of modified or hosted instances are responsible for their own privacy notices, safeguards, retention, and disclosures.
+The current master release is designed to run locally. Its published release does not offer a payment gateway or hosted subscription service. See [PRIVACY_POLICY.md](PRIVACY_POLICY.md). Operators of modified or hosted instances are responsible for their own privacy notices, safeguards, retention, and disclosures.
 
 ## 6. Availability and changes
 The Software is provided "as is" and "as available." No support, maintenance, uptime, compatibility, or continued availability is promised. Features, dependencies, and documentation may change subject to applicable law and rights already granted.
 
 ## 7. Payments and commercial arrangements
-The current repository does not implement payment collection, subscriptions, paid tiers, automated license checks, or revenue tracking. No price, payment obligation, refund policy, tax treatment, or revenue share is created here. Future paid services must have separate written terms disclosing price, billing, taxes, renewal, cancellation, refunds, service scope, and data handling before payment. Personal investment gains and personal income are not subject to a percentage fee under the current individual-use permission.
+**Payment gateway status: Coming Soon.** Razorpay integration is planned for a future release and is not available in this release. No payment collection, subscription, paid tier, automated license check, refund workflow, or revenue tracking is offered by this master release. Do not submit payment details or transfer money based on this repository. No price, payment obligation, tax treatment, renewal, cancellation, or revenue share is created by this notice. Any future paid service must have separate written terms disclosing price, billing, taxes, renewal, cancellation, refunds, service scope, and data handling before payment. Personal investment gains and personal income are not subject to a percentage fee under the current individual-use permission.
 
 ## 8. Termination
 Permissions are governed by the LICENSE. Separate commercial agreements may include additional conditions. Nothing here removes rights that cannot lawfully be excluded.
