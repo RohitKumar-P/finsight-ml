@@ -1,4 +1,4 @@
-# FinSight ML â€” Third-Party Notices
+# FinSight ML Third-Party Notices
 
 FinSight ML uses third-party software. The project does not claim ownership of those components; their respective copyright notices and license terms continue to apply.
 
