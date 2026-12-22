@@ -127,7 +127,7 @@ Enterprise value is estimated by discounting projected UFCF and terminal value u
 The terminal value uses the Gordon Growth Model:
 
 ```text
-Terminal Value = Final Year UFCF × (1 + g) / (WACC - g)
+Terminal Value = Final Year UFCF Ã— (1 + g) / (WACC - g)
 ```
 
 Where `g` is the perpetual growth assumption.
@@ -281,3 +281,22 @@ Use the X-Admin-Token HTTP header with the configured FINSIGHT_ADMIN_TOKEN. The 
 - POST /api/admin/commercial/{request_id}/grant - grant access after entering the signed agreement reference, verified payment reference, positive fee in paise, and license duration.
 
 These endpoints are operational scaffolding, not a full admin console. Protect the admin token as a production secret, rotate it, restrict access at the network layer, and record review actions in a controlled operational process.
+
+## Product screenshots
+
+The following screenshots show the FinSight ML analysis workspace. Values shown are illustrative demonstration data, not investment recommendations or verified company forecasts.
+
+### Forecasting workspace
+![Forecasting dashboard](docs/screenshots/01-forecast-dashboard.webp)
+
+### Forecast financials
+![Forecast financials table](docs/screenshots/02-forecast-financials.webp)
+
+### Historical versus forecast profitability
+![Profitability trend](docs/screenshots/03-profitability-trend.webp)
+
+### DCF sensitivity and risk simulation
+![DCF valuation and risk simulation](docs/screenshots/04-dcf-valuation-risk.webp)
+
+### Monte Carlo assumptions
+![Monte Carlo assumptions](docs/screenshots/05-monte-carlo-assumptions.webp)
