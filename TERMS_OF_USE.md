@@ -1,4 +1,4 @@
-# FinSight ML â€” Terms of Use
+# FinSight ML Terms of Use
 
 **Version:** 1.0
 **Effective date:** 21 December 2026
