@@ -6,6 +6,27 @@ FinSight ML is a Python-based financial analysis platform for exploring historic
 
 It combines a FastAPI backend with an interactive browser dashboard and Excel/PDF reporting.
 
+> **Payments: Coming Soon.** Razorpay integration is planned for a future release. Payment collection, subscriptions, recurring billing and paid-plan activation are not available in this release. Do not submit payment details or transfer money based on this repository.
+
+## Product screenshots
+
+The following images show the FinSight ML analysis workspace. Values shown are illustrative demonstration data, not investment recommendations or verified company forecasts.
+
+### Forecasting workspace
+![Forecasting dashboard](docs/screenshots/01-forecast-dashboard.webp)
+
+### Forecast financials
+![Forecast financials](docs/screenshots/02-forecast-financials.webp)
+
+### Profitability trend
+![Profitability trend](docs/screenshots/03-profitability-trend.webp)
+
+### DCF valuation risk
+![DCF valuation risk](docs/screenshots/04-dcf-valuation-risk.webp)
+
+### Monte Carlo assumptions
+![Monte Carlo assumptions](docs/screenshots/05-monte-carlo-assumptions.webp)
+
 ## Core capabilities
 
 ### Financial analysis
@@ -170,7 +191,7 @@ Run the automated test suite:
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-The current project test suite has passed 32 tests in the recorded release validation.
+The current project test suite has passed 32 tests in the recorded release validation. Run the suite in your own environment before relying on a build.
 
 ## Important limitations
 
@@ -200,7 +221,7 @@ Individuals may use FinSight ML for their own investment research, portfolio ana
 - [Third-Party Notices](THIRD_PARTY_NOTICES.md)
 - [Changelog](CHANGELOG.md)
 
-The current local application does not implement accounts, payments, analytics, telemetry, or automated license enforcement. These documents do not mean billing or usage tracking is operational.
+The current master release runs locally and does not provide payment collection, subscriptions, automated billing, or paid-plan activation. Razorpay is a planned integration only. No payment credentials should be submitted to this release.
 
 ## Architecture
 
