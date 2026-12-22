@@ -1,4 +1,4 @@
-# FinSight ML â€” Commercial Licensing
+# FinSight ML  Commercial Licensing
 
 **Version:** 1.0
 **Effective date:** 21 December 2026
